@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "lib/types-main",
+    "tsBuildInfoFile": "lib/tsconfig.main.tsbuildinfo",
+    "types": ["node", "electron"]
+  },
+  "include": ["src/main.ts", "src/main/**/*.ts", "src/preload.ts", "src/shared/**/*.ts", "vite*.config.ts"],
+  "references": [
+    { "path": "../../packages/host/apiproxy" },
+    { "path": "../../packages/host/stdio-jsonrpc" }
+  ]
+}

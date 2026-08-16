@@ -75,6 +75,8 @@ export function ConversationSessionHeader({
     <header
       className={clsx(css.header, hideChrome && css.headerHidden)}
       aria-hidden={hideChrome || undefined}
+      data-app-shell-header-edge-scroll
+      data-ds-part="thread-header"
     >
       {!hideChrome && (
         <>
@@ -164,7 +166,7 @@ export function ConversationSession({
 
   if (blank && composerPhase === 'blank') return null
   return (
-    <div className={css.viewArea}>
+    <div className={css.viewArea} data-ds-part="thread-view-area">
       {active !== undefined && renderSlot('conversation.view', {
         inspect,
         onInspectDone: () => { actions.setInspect(null) },

@@ -52,7 +52,7 @@
   box-sizing: border-box;
   border-radius: 12px;
   overflow: hidden;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--dsw-alias-label-caption);
 }
 
 .root:not(.rail) .sectionHeader {
@@ -160,7 +160,7 @@
   height: 30px;
   margin-inline: -2px;
   padding: 0 4px 0 0;
-  border: 1px solid var(--dsw-alias-border-l2);
+  border: 1px solid var(--dsw-alias-border-l1);
   border-radius: 10px;
   background: transparent;
   color: var(--dsw-alias-label-caption);
@@ -205,7 +205,7 @@
   pointer-events: none;
   font-size: 13px;
   line-height: 18px;
-  color: var(--dsw-alias-label-primary);
+  color: var(--dsw-alias-label-secondary);
   transition: opacity 120ms var(--ds-ease-in-out);
 }
 
@@ -216,7 +216,7 @@
 }
 
 .searchInput::placeholder {
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--dsw-alias-label-caption);
 }
 
 .clearButton {

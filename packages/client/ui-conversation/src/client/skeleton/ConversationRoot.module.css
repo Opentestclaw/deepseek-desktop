@@ -19,7 +19,7 @@
      the input card clears the bare clearance, so the input card stays exactly
      content + 32px at every width. Declared on the root because the
      transcript and the composer seat are sibling subtrees. */
-  --dsh-chat-content-width: 748px;
+  --dsh-chat-content-width: 760px;
   --dsh-composer-card-max-width: calc(var(--dsh-chat-content-width) + 32px);
   --dsh-composer-side-clearance: 16px;
   --dsh-composer-dock-inset: 8px;
@@ -40,7 +40,7 @@
   left: 0;
   z-index: 0;
   height: 1px;
-  background: var(--dsw-alias-border-l2);
+  background: transparent;
   pointer-events: none;
 }
 
@@ -97,7 +97,7 @@
   background: transparent;
   font-size: 14px;
   line-height: 20px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--dsw-alias-label-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;
   cursor: pointer;
@@ -108,7 +108,7 @@
 }
 
 .crumbCurrent {
-  font-weight: 500;
+  font-weight: 400;
   color: var(--dsw-alias-label-primary);
   cursor: default;
 }
@@ -150,7 +150,7 @@
   background: transparent;
   font-size: 13px;
   line-height: 16px;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--dsw-alias-label-tertiary);
   cursor: pointer;
 }
@@ -241,6 +241,7 @@
      gutter moves the input card sideways by the bar's width whenever the two
      differ ([decision](../../../../../../.agents/notes/implemented/bug-fix/2026-08-04-composer-tab-gutter-reservation.md)). */
   scrollbar-gutter: stable;
+  background: var(--dsw-alias-bg-base);
 }
 
 .root[data-phase='active'] .viewArea {

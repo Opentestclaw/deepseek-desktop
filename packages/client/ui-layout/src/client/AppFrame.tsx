@@ -25,12 +25,20 @@ export type AppFrameProps =
 
 /** Center column grid item (session-body building block). */
 function CenterColumn(props: { children?: ReactNode }) {
-  return <div className={css.centerCol}>{props.children}</div>
+  return (
+    <div
+      className={`${css.centerCol} app-shell-main-surface`}
+      data-app-shell-main-surface
+      data-ds-part="main-surface"
+    >
+      {props.children}
+    </div>
+  )
 }
 
 /** Details column grid item; width 0 keeps the subtree mounted (never unmount on close). */
 function DetailsColumn(props: { children?: ReactNode }) {
-  return <div className={css.detailsCol}>{props.children}</div>
+  return <div className={css.detailsCol} data-ds-part="details-column">{props.children}</div>
 }
 
 /**
@@ -164,13 +172,14 @@ export function AppFrame({
   return (
     <div
       ref={frameRef}
-      className={css.frame}
+      className={`${css.frame} codex-gui-shell`}
       style={{ gridTemplateColumns: `${cols.sidebar}px minmax(0, 1fr) ${cols.details}px` }}
+      data-ds-part="app-shell"
       data-sidebar-collapsed={sidebarCollapsed || undefined}
       data-details-collapsed={cols.details === 0 || undefined}
       data-dragging={dragging || undefined}
     >
-      <div className={css.sidebarCol}>
+      <div className={css.sidebarCol} data-ds-part="sidebar-column">
         {/* Render-site slot call with live concession output: a closed
             sidebar keeps the mounted slot at the compact-rail width, and the
             component sees its rendered state as owner params decided here

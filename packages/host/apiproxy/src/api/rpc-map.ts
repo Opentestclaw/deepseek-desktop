@@ -76,6 +76,67 @@ export interface RpcMethodMap {
   'llm.discoverModels': LlmApi['discoverModels']
 }
 
+/** Runtime inventory of every client-request ApiProxy method. */
+const RPC_METHOD_TABLE = {
+  'session.list': true,
+  'session.search': true,
+  'session.create': true,
+  'session.history': true,
+  'session.models': true,
+  'session.selectModel': true,
+  'session.rename': true,
+  'session.fork': true,
+  'session.prompt': true,
+  'session.attachment': true,
+  'session.updateQueue': true,
+  'session.cancel': true,
+  'subagent.list': true,
+  'subagent.history': true,
+  'subagent.prompt': true,
+  'subagent.interrupt': true,
+  'host.describe': true,
+  'host.pickDirectory': true,
+  'host.listDirectory': true,
+  'host.createDirectory': true,
+  'host.openPath': true,
+  'workspace.list': true,
+  'workspace.create': true,
+  'workspace.rename': true,
+  'workspace.delete': true,
+  'workspace.insertBefore': true,
+  'workspace.insertSessionBefore': true,
+  'workspace.archiveSession': true,
+  'skill.list': true,
+  'agentPreset.list': true,
+  'agentPreset.select': true,
+  'agentPreset.read': true,
+  'agentPreset.copy': true,
+  'agentPreset.openDocument': true,
+  'agentPreset.remove': true,
+  'goal.create': true,
+  'goal.edit': true,
+  'goal.pause': true,
+  'goal.resume': true,
+  'goal.complete': true,
+  'goal.clear': true,
+  'settings.describe': true,
+  'settings.openDocument': true,
+  'settings.update': true,
+  'settings.replace': true,
+  'settings.mutate': true,
+  'credentials.describe': true,
+  'credentials.set': true,
+  'credentials.unset': true,
+  'llm.providers': true,
+  'llm.models': true,
+  'llm.discoverModels': true,
+} as const satisfies Record<keyof RpcMethodMap, true>
+
+/** ApiProxy method names advertised by physical carriers during negotiation. */
+export const RPC_METHODS: readonly (keyof RpcMethodMap)[] = Object.freeze(
+  Object.keys(RPC_METHOD_TABLE) as (keyof RpcMethodMap)[],
+)
+
 /** Business request payload of method K (reaches through the RpcRequest narrow form to payload). */
 export type RequestPayload<K extends keyof RpcMethodMap> = Parameters<RpcMethodMap[K]>[0]['payload']
 

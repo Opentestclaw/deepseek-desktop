@@ -638,7 +638,7 @@ export function InputBar({
   }
 
   return (
-    <div className={clsx(css.root, variant === 'hero' && css.hero)}>
+    <div className={clsx(css.root, variant === 'hero' && css.hero)} data-ds-part="composer">
       {dragActive && (
         <DropOverlay
           disabled={!canAcceptDrop}
@@ -669,8 +669,9 @@ export function InputBar({
           click's reopen (close-then-open flickers the chip's open echo). */}
       <div
         ref={cardRef}
-        className={clsx(css.card, workspaceTrigger && css.cardWorkspaceTrigger)}
+        className={clsx(css.card, 'composer-surface-chrome', workspaceTrigger && css.cardWorkspaceTrigger)}
         data-composer-card
+        data-ds-part="composer-card"
         onClick={workspaceTrigger ? onRequestWorkspace : undefined}
         onPointerDown={workspaceTrigger ? (e) => { e.stopPropagation() } : undefined}
       >

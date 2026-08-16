@@ -1,0 +1,4844 @@
+<!doctype html>
+<html lang="zh-CN" class="electron-light" data-dream-shell="light" data-ds-part="root">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DSH Codex-Style Client Prototype</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #ffffff;
+        --bg-soft: #f7f7f5;
+        --bg-panel: #fbfbfa;
+        --bg-elevated: #ffffff;
+        --text: #171717;
+        --text-muted: #6b6b66;
+        --text-faint: #9a9a93;
+        --line: #e5e2dc;
+        --line-strong: #d3d0c8;
+        --accent: #111111;
+        --accent-soft: #eeeeec;
+        --blue: #2563eb;
+        --green: #12805c;
+        --green-soft: #e8f5ee;
+        --amber: #a35d00;
+        --amber-soft: #fff5dd;
+        --red: #b3261e;
+        --red-soft: #fff0ee;
+        --shadow: 0 16px 48px rgba(0, 0, 0, 0.08);
+        --radius: 8px;
+        --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+          "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+        --mono: "SF Mono", "JetBrains Mono", Consolas, "Liberation Mono", Menlo,
+          "PingFang SC", "Microsoft YaHei", monospace;
+      }
+
+      :root[data-dream-skin="active"] {
+        --bg: var(--ds-bg, #ffffff);
+        --bg-soft: color-mix(in srgb, var(--ds-bg, #ffffff) 94%, var(--ds-panel-2, #eeeeec));
+        --bg-panel: rgb(var(--ds-panel-rgb, 251 251 250) / 0.78);
+        --bg-elevated: rgb(var(--ds-panel-rgb, 255 255 255) / 0.92);
+        --text: var(--ds-text, #171717);
+        --text-muted: var(--ds-muted, #6b6b66);
+        --text-faint: rgb(var(--ds-muted-rgb, 107 107 102) / 0.68);
+        --line: var(--ds-line, #e5e2dc);
+        --line-strong: rgb(var(--ds-muted-rgb, 107 107 102) / 0.34);
+        --accent: var(--ds-accent, var(--ds-theme-color-accent, #111111));
+        --accent-soft: rgb(var(--ds-accent-rgb, 17 17 17) / 0.11);
+        --blue: var(--ds-highlight, #2563eb);
+        --green: var(--ds-secondary, #12805c);
+        --green-soft: rgb(var(--ds-secondary-rgb, 18 128 92) / 0.14);
+        --amber: var(--ds-highlight, #a35d00);
+        --amber-soft: rgb(var(--ds-highlight-rgb, 163 93 0) / 0.14);
+        --red: #b3261e;
+        --red-soft: rgb(179 38 30 / 0.12);
+        --shadow: var(--ds-theme-surface-shadow, 0 18px 56px rgb(var(--ds-bg-rgb, 0 0 0) / 0.2));
+        --radius: var(--ds-theme-surface-radius, 12px);
+      }
+
+      body.dark {
+        color-scheme: dark;
+        --bg: #111111;
+        --bg-soft: #181818;
+        --bg-panel: #151515;
+        --bg-elevated: #202020;
+        --text: #f4f4f1;
+        --text-muted: #aaa9a3;
+        --text-faint: #77756e;
+        --line: #2d2c29;
+        --line-strong: #3f3d38;
+        --accent: #f4f4f1;
+        --accent-soft: #2b2a26;
+        --blue: #7aa2ff;
+        --green: #6fd1a2;
+        --green-soft: #173326;
+        --amber: #f4bd5f;
+        --amber-soft: #332515;
+        --red: #ff8b7f;
+        --red-soft: #3a1d1a;
+        --shadow: 0 18px 60px rgba(0, 0, 0, 0.34);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--font);
+        font-size: 14px;
+        line-height: 1.45;
+        overflow: hidden;
+      }
+
+      :root[data-dream-skin="active"] body {
+        background: var(--ds-bg) !important;
+      }
+
+      button,
+      input,
+      textarea,
+      select {
+        font: inherit;
+      }
+
+      button {
+        border: 0;
+        color: inherit;
+        background: transparent;
+        cursor: pointer;
+      }
+
+      button:focus-visible,
+      input:focus-visible,
+      textarea:focus-visible,
+      select:focus-visible {
+        outline: 2px solid var(--blue);
+        outline-offset: 2px;
+      }
+
+      .app {
+        position: relative;
+        display: grid;
+        grid-template-columns: 280px minmax(420px, 1fr);
+        grid-template-rows: 44px minmax(0, 1fr);
+        height: 100vh;
+        min-width: 760px;
+        background: var(--bg);
+      }
+
+      :root[data-dream-skin="active"] .app::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        background-image: var(--ds-task-full-veil, linear-gradient(rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.1))),
+          var(--dream-skin-art);
+        background-position: center, var(--ds-art-position, center);
+        background-repeat: no-repeat;
+        background-size: cover;
+        opacity: var(--ds-theme-image-task-intensity, 0.24);
+      }
+
+      .titlebar {
+        position: relative;
+        z-index: 2;
+        grid-column: 2;
+        grid-row: 1;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: 44px;
+        padding: 0 16px;
+        background: color-mix(in srgb, var(--bg) 92%, transparent);
+        backdrop-filter: blur(18px);
+        user-select: none;
+      }
+
+      .titlebar > .icon-button:nth-of-type(-n + 2) {
+        display: none;
+      }
+
+      .traffic {
+        display: flex;
+        gap: 8px;
+        width: 64px;
+      }
+
+      .dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--line-strong);
+      }
+
+      .dot.red {
+        background: #ff5f57;
+      }
+
+      .dot.yellow {
+        background: #febc2e;
+      }
+
+      .dot.green {
+        background: #28c840;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 170px;
+        max-width: min(420px, 52vw);
+        font-weight: 650;
+      }
+
+      .brand::after {
+        content: "...";
+        color: var(--text-muted);
+        font-weight: 700;
+        letter-spacing: 1px;
+      }
+
+      .brand span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .brand-mark {
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
+        background: var(--accent);
+        color: var(--bg);
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .top-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        flex: 1;
+      }
+
+      .top-actions .small-button {
+        width: 34px;
+        padding: 0;
+        overflow: hidden;
+        font-size: 0;
+      }
+
+      .top-actions .small-button .glyph {
+        width: 16px;
+        height: 16px;
+      }
+
+      .icon-button,
+      .small-button,
+      .primary-button,
+      .danger-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        min-height: 32px;
+        border-radius: var(--radius);
+        border: 1px solid transparent;
+        padding: 0 10px;
+        white-space: nowrap;
+      }
+
+      .icon-button {
+        width: 32px;
+        padding: 0;
+        color: var(--text-muted);
+      }
+
+      .icon-button:hover,
+      .small-button:hover {
+        background: var(--accent-soft);
+      }
+
+      .small-button {
+        background: var(--bg-elevated);
+        border-color: var(--line);
+        color: var(--text);
+      }
+
+      .primary-button {
+        background: var(--accent);
+        color: var(--bg);
+      }
+
+      .danger-button {
+        background: var(--red-soft);
+        color: var(--red);
+        border-color: color-mix(in srgb, var(--red) 30%, transparent);
+      }
+
+      .primary-button:disabled,
+      .small-button:disabled {
+        cursor: default;
+        opacity: 0.48;
+      }
+
+      .glyph {
+        width: 16px;
+        height: 16px;
+        flex: 0 0 16px;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
+      }
+
+      .sidebar {
+        --sidebar-text: color-mix(in srgb, var(--text) 62%, var(--text-muted));
+        --sidebar-strong: color-mix(in srgb, var(--text) 74%, var(--text-muted));
+        --sidebar-muted: color-mix(in srgb, var(--text-faint) 82%, var(--bg));
+        --sidebar-icon: color-mix(in srgb, var(--text) 52%, var(--text-muted));
+        position: relative;
+        z-index: 3;
+        grid-column: 1;
+        grid-row: 1 / -1;
+        border-right: 1px solid var(--line);
+        background: color-mix(in srgb, var(--bg-panel) 94%, transparent);
+        backdrop-filter: blur(18px);
+        min-height: 0;
+        display: grid;
+        grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+        color: var(--sidebar-text);
+      }
+
+      .sidebar-window {
+        padding: 10px 14px 4px;
+      }
+
+      .sidebar-chrome {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 14px;
+      }
+
+      .sidebar-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        min-width: 0;
+        color: var(--sidebar-strong);
+        font-size: 17px;
+        font-weight: 650;
+      }
+
+      .sidebar-brand span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .sidebar-icons {
+        display: inline-flex;
+        gap: 4px;
+      }
+
+      .sidebar .icon-button {
+        color: var(--sidebar-icon);
+      }
+
+      .sidebar .glyph {
+        stroke-width: 1.65;
+      }
+
+      .sidebar-head {
+        padding: 6px 8px 0;
+      }
+
+      .side-nav {
+        display: grid;
+        gap: 4px;
+        padding: 4px 8px 10px;
+      }
+
+      .side-nav-button {
+        display: grid;
+        grid-template-columns: 24px minmax(0, 1fr) auto;
+        gap: 8px;
+        align-items: center;
+        min-height: 32px;
+        width: 100%;
+        padding: 0 8px;
+        border-radius: var(--radius);
+        color: var(--sidebar-text);
+        font-size: 14px;
+        font-weight: 450;
+        text-align: left;
+      }
+
+      .side-nav-button:hover,
+      .side-nav-button.active {
+        background: var(--accent-soft);
+      }
+
+      .side-nav-button.active {
+        color: var(--sidebar-strong);
+        font-weight: 500;
+      }
+
+      .side-nav-button .nav-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--blue);
+      }
+
+      .nav-plus {
+        display: grid;
+        place-items: center;
+        width: 20px;
+        height: 20px;
+        border: 1px solid var(--sidebar-muted);
+        border-radius: 50%;
+        color: var(--sidebar-muted);
+      }
+
+      .search {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--bg-elevated);
+        padding: 0 10px;
+        height: 36px;
+      }
+
+      .search input {
+        min-width: 0;
+        width: 100%;
+        border: 0;
+        background: transparent;
+        color: var(--text);
+        outline: 0;
+      }
+
+      .task-list {
+        min-height: 0;
+        overflow: auto;
+        padding: 0 12px 12px;
+      }
+
+      .sidebar-section {
+        display: grid;
+        gap: 2px;
+      }
+
+      .sidebar-section + .sidebar-section {
+        margin-top: 10px;
+      }
+
+      .task-group-label {
+        padding: 0 8px 6px;
+        color: var(--sidebar-muted);
+        font-size: 14px;
+        font-weight: 500;
+      }
+
+      .project-row,
+      .project-child,
+      .recent-row {
+        width: 100%;
+        display: grid;
+        align-items: center;
+        border-radius: var(--radius);
+        color: var(--sidebar-text);
+        font-size: 14px;
+        font-weight: 400;
+        text-align: left;
+      }
+
+      .project-row,
+      .recent-row {
+        grid-template-columns: 24px minmax(0, 1fr) auto;
+        gap: 9px;
+        min-height: 27px;
+        padding: 0 8px;
+      }
+
+      .project-child {
+        grid-template-columns: minmax(0, 1fr) auto;
+        min-height: 29px;
+        padding: 0 8px 0 44px;
+        font-weight: 500;
+      }
+
+      .recent-row {
+        grid-template-columns: minmax(0, 1fr) 18px 12px;
+        min-height: 29px;
+        font-weight: 500;
+      }
+
+      .recent-row.plain {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .project-row:hover,
+      .project-child:hover,
+      .recent-row:hover {
+        background: var(--accent-soft);
+      }
+
+      .project-row.active,
+      .project-child.active,
+      .recent-row.active {
+        background: var(--accent-soft);
+        color: var(--sidebar-strong);
+        font-weight: 500;
+      }
+
+      .status-dot {
+        width: 9px;
+        height: 9px;
+        margin-top: 6px;
+        border-radius: 50%;
+        background: var(--text-faint);
+      }
+
+      .status-dot.running {
+        background: var(--green);
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 14%, transparent);
+      }
+
+      .status-dot.waiting {
+        background: var(--amber);
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--amber) 16%, transparent);
+      }
+
+      .status-dot.complete {
+        background: var(--blue);
+      }
+
+      .project-name,
+      .recent-title {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .task-title {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-weight: 560;
+      }
+
+      .task-meta {
+        margin-top: 3px;
+        color: var(--text-muted);
+        font-size: 12px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .task-badge {
+        min-width: 20px;
+        height: 20px;
+        padding: 0 6px;
+        border-radius: 10px;
+        background: var(--accent-soft);
+        color: var(--text-muted);
+        font-size: 12px;
+        line-height: 20px;
+        text-align: center;
+      }
+
+      .recent-clock {
+        display: grid;
+        place-items: center;
+        width: 18px;
+        height: 18px;
+        color: var(--sidebar-muted);
+      }
+
+      .recent-ring {
+        width: 12px;
+        height: 12px;
+        border: 2px solid var(--sidebar-muted);
+        border-radius: 50%;
+      }
+
+      .sidebar-foot {
+        padding: 6px 14px;
+        border-top: 1px solid var(--line);
+      }
+
+      .account-bar {
+        display: grid;
+        grid-template-columns: 34px minmax(0, 1fr) 36px;
+        gap: 10px;
+        align-items: center;
+        min-height: 42px;
+      }
+
+      .account-trigger {
+        display: grid;
+        grid-column: 1 / 3;
+        grid-template-columns: 34px minmax(0, 1fr);
+        gap: 10px;
+        align-items: center;
+        min-width: 0;
+        height: 42px;
+        border-radius: var(--radius);
+        text-align: left;
+      }
+
+      .account-trigger:hover {
+        background: var(--accent-soft);
+      }
+
+      .account-avatar {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #2d3b4f;
+        color: #d8e2ef;
+        font-size: 11px;
+        font-weight: 700;
+      }
+
+      .account-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--sidebar-strong);
+        font-size: 15px;
+        font-weight: 450;
+      }
+
+      .download-button {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #3299ff;
+        color: #ffffff;
+      }
+
+      .account-popover {
+        position: absolute;
+        left: 8px;
+        right: 8px;
+        bottom: 54px;
+        z-index: 40;
+        display: none;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--bg-elevated);
+        box-shadow: 0 18px 52px rgba(0, 0, 0, 0.16);
+        padding: 12px;
+      }
+
+      .account-popover.open {
+        display: block;
+      }
+
+      .account-menu-head {
+        display: grid;
+        grid-template-columns: 34px minmax(0, 1fr);
+        gap: 9px;
+        align-items: center;
+        padding: 0 4px 12px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .account-menu-head .account-name {
+        color: var(--text);
+        font-size: 15px;
+        font-weight: 520;
+      }
+
+      .account-menu-list {
+        display: grid;
+        gap: 2px;
+        padding-top: 10px;
+      }
+
+      .account-menu-item {
+        display: grid;
+        grid-template-columns: 26px minmax(0, 1fr) auto;
+        gap: 10px;
+        align-items: center;
+        min-height: 36px;
+        border-radius: var(--radius);
+        color: var(--text);
+        font-size: 15px;
+        font-weight: 520;
+        text-align: left;
+      }
+
+      .account-menu-item:hover {
+        background: var(--accent-soft);
+      }
+
+      .menu-shortcut,
+      .menu-chevron {
+        color: var(--text-faint);
+        font-weight: 500;
+      }
+
+      .main {
+        position: relative;
+        z-index: 1;
+        grid-column: 2;
+        grid-row: 2;
+        min-height: 0;
+        isolation: isolate;
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        background: color-mix(in srgb, var(--bg) 94%, transparent);
+        overflow: hidden;
+      }
+
+      .task-header {
+        display: none;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 16px;
+        align-items: center;
+        padding: 13px 22px;
+      }
+
+      .task-heading {
+        min-width: 0;
+      }
+
+      .task-heading h1 {
+        margin: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 16px;
+        line-height: 22px;
+        font-weight: 650;
+      }
+
+      .crumbs {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        margin-top: 4px;
+        color: var(--text-muted);
+        font-size: 12px;
+      }
+
+      .crumbs span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .header-controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .pill,
+      .mode-option,
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 26px;
+        border-radius: 999px;
+        padding: 0 9px;
+        font-size: 12px;
+        color: var(--text-muted);
+        background: var(--accent-soft);
+        white-space: nowrap;
+      }
+
+      .pill.strong {
+        color: var(--text);
+        background: var(--bg-elevated);
+        border: 1px solid var(--line);
+      }
+
+      .conversation {
+        min-height: 0;
+        overflow: auto;
+        scroll-behavior: smooth;
+        padding: 6px 22px 150px;
+      }
+
+      body[data-screen="home"] .conversation {
+        display: grid;
+        align-items: end;
+        padding-bottom: 120px;
+      }
+
+      body[data-screen="plugins"] .conversation {
+        padding-top: 46px;
+      }
+
+      .thread {
+        width: min(820px, 100%);
+        margin: 0 auto;
+        display: grid;
+        gap: 16px;
+      }
+
+      .home-route {
+        display: grid;
+        justify-items: center;
+        align-content: center;
+        min-height: 58vh;
+        gap: 22px;
+        text-align: center;
+      }
+
+      .home-icon {
+        width: 52px;
+        height: 52px;
+        opacity: 0.48;
+        color: var(--text-muted);
+      }
+
+      .home-title {
+        margin: 0;
+        font-size: 28px;
+        line-height: 36px;
+        font-weight: 620;
+      }
+
+      .home-suggestions {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(126px, 1fr));
+        gap: 12px;
+        width: min(760px, 100%);
+      }
+
+      .home-card {
+        min-height: 110px;
+        display: grid;
+        align-content: space-between;
+        gap: 16px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 16px;
+        background: color-mix(in srgb, var(--bg-elevated) 86%, transparent);
+        color: var(--text);
+        text-align: left;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
+      }
+
+      .home-card:hover {
+        border-color: var(--line-strong);
+        transform: translateY(-1px);
+      }
+
+      .home-card .glyph {
+        color: var(--blue);
+      }
+
+      .project-strip {
+        position: fixed;
+        left: calc(50vw + 140px);
+        bottom: 104px;
+        z-index: 4;
+        transform: translateX(-50%);
+        display: inline-flex;
+        align-items: center;
+        gap: 22px;
+        min-height: 42px;
+        padding: 0 18px;
+        border: 1px solid var(--line);
+        border-radius: 14px 14px 4px 4px;
+        background: color-mix(in srgb, var(--bg-panel) 94%, transparent);
+        backdrop-filter: blur(18px);
+        color: var(--text-muted);
+        box-shadow: var(--shadow);
+      }
+
+      body:not([data-screen="home"]) .project-strip,
+      body[data-screen="plugins"] .project-strip {
+        display: none;
+      }
+
+      .plugins-page {
+        width: min(760px, 100%);
+        margin: 0 auto;
+        display: grid;
+        gap: 28px;
+      }
+
+      .plugins-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 26px;
+      }
+
+      .plugins-kicker button {
+        border-radius: 8px;
+        min-height: 30px;
+        padding: 0 10px;
+        color: var(--text-muted);
+      }
+
+      .plugins-kicker button.active {
+        background: var(--accent-soft);
+        color: var(--text);
+      }
+
+      .plugins-title h2 {
+        margin: 0;
+        font-size: 32px;
+        line-height: 40px;
+        font-weight: 650;
+      }
+
+      .plugins-title p {
+        margin: 6px 0 22px;
+        color: var(--text-muted);
+        font-size: 16px;
+      }
+
+      .plugin-search {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        height: 40px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--bg-elevated);
+        padding: 0 12px;
+      }
+
+      .plugin-search input {
+        height: 100%;
+      }
+
+      .installed-icons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding-top: 10px;
+      }
+
+      .plugin-icon {
+        display: grid;
+        place-items: center;
+        width: 38px;
+        height: 38px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--bg-elevated);
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.04);
+        font-weight: 700;
+      }
+
+      .plugin-tabs {
+        display: inline-flex;
+        gap: 6px;
+        padding: 3px;
+        border-radius: 10px;
+        background: var(--accent-soft);
+      }
+
+      .plugin-tabs button {
+        min-height: 30px;
+        padding: 0 12px;
+        border-radius: 8px;
+        color: var(--text-muted);
+      }
+
+      .plugin-tabs .active {
+        background: var(--bg-elevated);
+        color: var(--text);
+      }
+
+      .plugin-section {
+        display: grid;
+        gap: 12px;
+      }
+
+      .plugin-section h3 {
+        margin: 0;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--line);
+        font-size: 16px;
+      }
+
+      .plugin-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px 54px;
+      }
+
+      .plugin-row {
+        display: grid;
+        grid-template-columns: 44px minmax(0, 1fr) auto;
+        gap: 12px;
+        align-items: center;
+        min-height: 62px;
+      }
+
+      .plugin-row-title,
+      .plugin-row-copy {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .plugin-row-title {
+        font-weight: 600;
+      }
+
+      .plugin-row-copy {
+        color: var(--text-muted);
+        font-size: 13px;
+      }
+
+      body[data-screen="plugins"] .composer-wrap,
+      body[data-screen="plugins"] .details,
+      body[data-screen="home"] .details {
+        display: none;
+      }
+
+      .message {
+        display: block;
+      }
+
+      .avatar {
+        display: none;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: var(--accent-soft);
+        color: var(--text-muted);
+        font-weight: 650;
+      }
+
+      .message.user .avatar {
+        background: var(--accent);
+        color: var(--bg);
+      }
+
+      .message-body {
+        min-width: 0;
+      }
+
+      .message-meta {
+        display: none;
+        align-items: center;
+        gap: 8px;
+        min-height: 22px;
+        color: var(--text-muted);
+        font-size: 12px;
+      }
+
+      .bubble {
+        max-width: 100%;
+        border-radius: var(--radius);
+        padding: 0;
+        background: transparent;
+        border: 0;
+        font-size: 15px;
+        line-height: 1.62;
+      }
+
+      .message.user {
+        display: flex;
+        justify-content: flex-end;
+      }
+
+      .message.user .message-body {
+        max-width: min(620px, 76%);
+      }
+
+      .message.user .bubble {
+        border-radius: 14px;
+        padding: 10px 14px;
+        background: var(--accent-soft);
+        color: var(--text);
+      }
+
+      .bubble p {
+        margin: 0;
+      }
+
+      .bubble p + p {
+        margin-top: 10px;
+      }
+
+      .event-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--text-muted);
+        font-size: 14px;
+        padding: 8px 0;
+      }
+
+      .spinner {
+        width: 12px;
+        height: 12px;
+        border: 2px solid var(--line-strong);
+        border-top-color: var(--text-muted);
+        border-radius: 50%;
+        animation: spin 0.9s linear infinite;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .tool-card,
+      .decision-card,
+      .plan-card {
+        border: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
+        border-radius: 14px;
+        background: color-mix(in srgb, var(--bg-elevated) 92%, transparent);
+        overflow: hidden;
+      }
+
+      .tool-card {
+        margin-top: 8px;
+        border: 0;
+        background: transparent;
+        border-radius: 0;
+      }
+
+      .tool-head,
+      .decision-head,
+      .plan-head {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 12px;
+        align-items: center;
+        padding: 10px 12px;
+      }
+
+      .tool-head,
+      .plan-head {
+        padding: 0 0 8px;
+      }
+
+      .tool-title,
+      .decision-title,
+      .plan-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        font-weight: 560;
+      }
+
+      .tool-title span,
+      .decision-title span,
+      .plan-title span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .tool-output {
+        border: 0;
+        border-radius: 10px;
+        background: color-mix(in srgb, var(--bg-panel) 78%, transparent);
+        padding: 12px;
+        font-family: var(--mono);
+        font-size: 12px;
+        line-height: 1.55;
+        white-space: pre-wrap;
+        color: var(--text-muted);
+      }
+
+      .tool-card.collapsed .tool-output {
+        display: none;
+      }
+
+      .decision-card {
+        margin: 4px 0 0;
+      }
+
+      .decision-body,
+      .plan-body {
+        padding: 0 12px 12px;
+        color: var(--text-muted);
+      }
+
+      .decision-actions,
+      .plan-actions,
+      .inline-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 12px;
+      }
+
+      .plan-card {
+        margin: 4px 0 0;
+        border: 0;
+        background: transparent;
+        border-radius: 0;
+      }
+
+      .plan-card .plan-body {
+        padding: 0;
+      }
+
+      .plan-list {
+        display: grid;
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .plan-list li {
+        display: grid;
+        grid-template-columns: 22px minmax(0, 1fr);
+        gap: 8px;
+        align-items: start;
+      }
+
+      .step-state {
+        display: grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: var(--accent-soft);
+        color: var(--text-muted);
+        font-size: 12px;
+      }
+
+      .step-state.done {
+        background: var(--green-soft);
+        color: var(--green);
+      }
+
+      .step-state.current {
+        background: var(--amber-soft);
+        color: var(--amber);
+      }
+
+      .composer-wrap {
+        padding: 0 22px 18px;
+        background: transparent;
+      }
+
+      .composer {
+        width: min(820px, 100%);
+        margin: 0 auto;
+        border: 1px solid color-mix(in srgb, var(--line-strong) 82%, transparent);
+        border-radius: 18px;
+        background: color-mix(in srgb, var(--bg-elevated) 96%, transparent);
+        box-shadow: 0 14px 42px rgba(0, 0, 0, 0.09);
+        overflow: hidden;
+      }
+
+      .composer textarea {
+        display: block;
+        width: 100%;
+        min-height: 74px;
+        max-height: 180px;
+        resize: none;
+        border: 0;
+        outline: 0;
+        padding: 13px 14px;
+        background: transparent;
+        color: var(--text);
+      }
+
+      .composer-actions {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 10px;
+        align-items: center;
+        padding: 9px;
+      }
+
+      .mode-strip {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        overflow: auto hidden;
+      }
+
+      .mode-option {
+        border: 1px solid transparent;
+      }
+
+      .mode-option.active {
+        color: var(--text);
+        background: var(--bg-elevated);
+        border-color: var(--line-strong);
+      }
+
+      .details {
+        position: fixed;
+        z-index: 20;
+        top: 58px;
+        right: 18px;
+        width: min(340px, calc(100vw - 320px));
+        max-height: calc(100vh - 112px);
+        min-width: 0;
+        min-height: 0;
+        border: 1px solid color-mix(in srgb, var(--line) 76%, transparent);
+        border-radius: 18px;
+        background: color-mix(in srgb, var(--bg-elevated) 94%, transparent);
+        backdrop-filter: blur(22px);
+        box-shadow: 0 18px 54px rgba(0, 0, 0, 0.1);
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+        overflow: hidden;
+      }
+
+      body.details-collapsed .details {
+        display: none;
+      }
+
+      .details-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 16px 16px 6px;
+      }
+
+      .details-title {
+        min-width: 0;
+        color: var(--text-muted);
+        font-weight: 650;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .details-tabs {
+        display: none;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 4px;
+        padding: 10px 12px;
+      }
+
+      .details-tab {
+        min-height: 30px;
+        border-radius: 6px;
+        color: var(--text-muted);
+      }
+
+      .details-tab.active {
+        background: var(--bg-elevated);
+        color: var(--text);
+        box-shadow: inset 0 0 0 1px var(--line);
+      }
+
+      .details-body {
+        min-height: 0;
+        overflow: auto;
+        padding: 2px 16px 16px;
+      }
+
+      .details .section-title {
+        color: var(--text-muted);
+        font-size: 14px;
+        font-weight: 560;
+        text-transform: none;
+      }
+
+      .details-menu {
+        display: grid;
+        gap: 6px;
+      }
+
+      .details-menu-row {
+        display: grid;
+        grid-template-columns: 22px minmax(0, 1fr) auto;
+        gap: 10px;
+        align-items: center;
+        min-height: 34px;
+        color: var(--text);
+        font-weight: 560;
+      }
+
+      .details-menu-row .glyph {
+        color: var(--text-muted);
+      }
+
+      .details-divider {
+        height: 1px;
+        margin: 10px 0;
+        background: color-mix(in srgb, var(--line) 72%, transparent);
+      }
+
+      .details-muted {
+        color: var(--text-muted);
+        font-weight: 500;
+      }
+
+      .details-positive {
+        color: #20a957;
+      }
+
+      .details-negative {
+        color: #e04343;
+      }
+
+      .details-source-row {
+        display: grid;
+        grid-template-columns: 22px minmax(0, 1fr);
+        gap: 10px;
+        align-items: center;
+        min-height: 32px;
+        color: var(--text-muted);
+      }
+
+      .details-source-row span,
+      .details-menu-row span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .section {
+        display: grid;
+        gap: 10px;
+        margin-bottom: 18px;
+      }
+
+      .section-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: var(--text-muted);
+        font-size: 12px;
+        font-weight: 650;
+        text-transform: uppercase;
+      }
+
+      .section-title > span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .kv {
+        display: grid;
+        grid-template-columns: 110px minmax(0, 1fr);
+        gap: 8px;
+        padding: 7px 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .kv-label {
+        color: var(--text-muted);
+      }
+
+      .kv-value {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .file-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 10px;
+        align-items: center;
+        width: 100%;
+        padding: 10px;
+        border-radius: var(--radius);
+        text-align: left;
+      }
+
+      .file-row:hover,
+      .file-row.active {
+        background: var(--accent-soft);
+      }
+
+      .file-path {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-family: var(--mono);
+        font-size: 12px;
+      }
+
+      .file-stat {
+        color: var(--text-muted);
+        font-size: 12px;
+      }
+
+      .diff-view {
+        display: grid;
+        gap: 4px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        overflow: hidden;
+        background: var(--bg-elevated);
+        font-family: var(--mono);
+        font-size: 12px;
+      }
+
+      .diff-line {
+        display: grid;
+        grid-template-columns: 32px minmax(0, 1fr);
+        gap: 8px;
+        padding: 5px 8px;
+        white-space: pre;
+        overflow: hidden;
+      }
+
+      .diff-line.add {
+        color: var(--green);
+        background: color-mix(in srgb, var(--green-soft) 70%, transparent);
+      }
+
+      .diff-line.remove {
+        color: var(--red);
+        background: color-mix(in srgb, var(--red-soft) 70%, transparent);
+      }
+
+      .diff-line span:last-child {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .timeline {
+        display: grid;
+        gap: 12px;
+      }
+
+      .timeline-row {
+        display: grid;
+        grid-template-columns: 22px minmax(0, 1fr);
+        gap: 9px;
+      }
+
+      .timeline-dot {
+        width: 10px;
+        height: 10px;
+        margin: 5px auto 0;
+        border-radius: 50%;
+        background: var(--line-strong);
+      }
+
+      .timeline-row.active .timeline-dot {
+        background: var(--green);
+      }
+
+      .timeline-title {
+        font-weight: 560;
+      }
+
+      .timeline-meta {
+        color: var(--text-muted);
+        font-size: 12px;
+      }
+
+      .command-palette,
+      .modal {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: none;
+        place-items: start center;
+        padding-top: 82px;
+        background: rgba(0, 0, 0, 0.22);
+      }
+
+      .command-palette.open,
+      .modal.open {
+        display: grid;
+      }
+
+      .palette-panel,
+      .modal-panel {
+        width: min(640px, calc(100vw - 32px));
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--bg-elevated);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+
+      .palette-input {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .palette-input input {
+        width: 100%;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        color: var(--text);
+        font-size: 15px;
+      }
+
+      .command-list {
+        max-height: 360px;
+        overflow: auto;
+        padding: 8px;
+      }
+
+      .command-item {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 32px minmax(0, 1fr);
+        gap: 10px;
+        align-items: center;
+        min-height: 46px;
+        border-radius: var(--radius);
+        padding: 7px 8px;
+        text-align: left;
+      }
+
+      .command-item:hover,
+      .command-item.active {
+        background: var(--accent-soft);
+      }
+
+      .command-title {
+        font-weight: 560;
+      }
+
+      .command-meta {
+        color: var(--text-muted);
+        font-size: 12px;
+      }
+
+      .modal {
+        place-items: center;
+        padding: 20px;
+      }
+
+      .modal-head,
+      .modal-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 14px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .modal-foot {
+        border-top: 1px solid var(--line);
+        border-bottom: 0;
+        justify-content: flex-end;
+      }
+
+      .modal-body {
+        padding: 14px;
+      }
+
+      .settings-grid {
+        display: grid;
+        gap: 12px;
+      }
+
+      .setting-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 14px;
+        align-items: center;
+        padding: 11px 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .setting-title {
+        font-weight: 560;
+      }
+
+      .setting-copy {
+        color: var(--text-muted);
+        font-size: 12px;
+      }
+
+      .switch {
+        position: relative;
+        width: 42px;
+        height: 24px;
+        border-radius: 999px;
+        background: var(--line-strong);
+      }
+
+      .switch::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--bg-elevated);
+        transition: transform 0.18s ease;
+      }
+
+      .switch.on {
+        background: var(--accent);
+      }
+
+      .switch.on::after {
+        transform: translateX(18px);
+      }
+
+      .settings-view {
+        position: fixed;
+        inset: 0;
+        z-index: 70;
+        display: none;
+        grid-template-columns: 280px minmax(0, 1fr);
+        background: var(--bg);
+        color: var(--text);
+      }
+
+      .settings-view.open {
+        display: grid;
+      }
+
+      .settings-nav {
+        min-height: 0;
+        overflow: auto;
+        border-right: 1px solid var(--line);
+        background: color-mix(in srgb, var(--bg-panel) 96%, transparent);
+      }
+
+      .settings-nav-chrome {
+        padding: 10px 12px 12px;
+      }
+
+      .settings-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 34px;
+        margin-top: 24px;
+        color: var(--text-faint);
+        font-size: 14px;
+      }
+
+      .settings-search {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 34px;
+        margin-top: 8px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--bg-elevated);
+        padding: 0 10px;
+        color: var(--text-faint);
+      }
+
+      .settings-search input {
+        width: 100%;
+        min-width: 0;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        color: var(--text);
+      }
+
+      .settings-nav-group {
+        padding: 10px 8px 0;
+      }
+
+      .settings-nav-label {
+        padding: 8px 6px;
+        color: var(--text-faint);
+        font-size: 13px;
+        font-weight: 500;
+      }
+
+      .settings-nav-item {
+        display: grid;
+        grid-template-columns: 22px minmax(0, 1fr) auto;
+        gap: 8px;
+        align-items: center;
+        min-height: 32px;
+        width: 100%;
+        padding: 0 6px;
+        border-radius: var(--radius);
+        color: color-mix(in srgb, var(--text) 70%, var(--text-muted));
+        font-size: 14px;
+        text-align: left;
+      }
+
+      .settings-nav-item.active,
+      .settings-nav-item:hover {
+        background: var(--accent-soft);
+        color: var(--text);
+      }
+
+      .settings-content {
+        min-height: 0;
+        overflow: auto;
+        padding: 64px 0 80px;
+      }
+
+      .settings-inner {
+        width: min(820px, calc(100vw - 360px));
+        margin: 0 auto;
+      }
+
+      .settings-inner h2 {
+        margin: 0 0 44px;
+        font-size: 24px;
+        line-height: 32px;
+        font-weight: 650;
+      }
+
+      .settings-section {
+        display: grid;
+        gap: 14px;
+        margin-bottom: 44px;
+      }
+
+      .settings-section h3 {
+        margin: 0;
+        font-size: 15px;
+        line-height: 22px;
+        font-weight: 650;
+      }
+
+      .settings-card {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--bg-elevated);
+        overflow: hidden;
+      }
+
+      .settings-card .setting-row {
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .settings-card .setting-row:last-child {
+        border-bottom: 0;
+      }
+
+      .settings-view .switch.on {
+        background: #3299ff;
+      }
+
+      .settings-select-pill,
+      .settings-action-pill,
+      .settings-segment {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 30px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: var(--bg-panel);
+        padding: 0 12px;
+        color: var(--text);
+        white-space: nowrap;
+      }
+
+      .settings-segment span {
+        padding: 4px 8px;
+        border-radius: 999px;
+        color: var(--text-faint);
+      }
+
+      .settings-segment .active {
+        background: var(--accent-soft);
+        color: var(--text);
+      }
+
+      .settings-page-head {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 16px;
+        align-items: start;
+        margin-bottom: 44px;
+      }
+
+      .settings-title-stack h2 {
+        margin: 0;
+        font-size: 24px;
+        line-height: 32px;
+        font-weight: 650;
+      }
+
+      .settings-page-copy {
+        margin-top: 4px;
+        color: var(--text-muted);
+        font-size: 14px;
+      }
+
+      .settings-link {
+        color: #3299ff;
+        text-decoration: none;
+      }
+
+      .settings-top-actions,
+      .settings-toolbar,
+      .settings-inline-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .settings-toolbar {
+        margin-bottom: 30px;
+      }
+
+      .settings-toolbar .settings-search {
+        flex: 1;
+        margin: 0;
+      }
+
+      .settings-filter {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 34px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--bg-elevated);
+        padding: 0 12px;
+        color: var(--text);
+        white-space: nowrap;
+      }
+
+      .settings-tabs {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 34px;
+      }
+
+      .settings-tabs button,
+      .settings-subtle-button {
+        min-height: 30px;
+        border-radius: 999px;
+        padding: 0 11px;
+        color: var(--text-muted);
+      }
+
+      .settings-tabs button.active,
+      .settings-subtle-button.active,
+      .settings-subtle-button:hover {
+        background: var(--accent-soft);
+        color: var(--text);
+      }
+
+      .settings-warning {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 38px;
+        margin-bottom: 12px;
+        border: 1px solid #f2dfd3;
+        border-radius: 12px;
+        background: #fff7f2;
+        padding: 8px 12px;
+        color: var(--text);
+      }
+
+      .settings-warning .glyph {
+        color: #ff6b35;
+      }
+
+      .settings-textarea {
+        width: 100%;
+        min-height: 138px;
+        resize: vertical;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--bg-elevated);
+        color: var(--text);
+        padding: 14px;
+        line-height: 1.6;
+      }
+
+      .settings-textarea.large {
+        min-height: 168px;
+      }
+
+      .settings-input,
+      .settings-field input,
+      .settings-field textarea {
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--bg-elevated);
+        color: var(--text);
+        padding: 9px 11px;
+      }
+
+      .settings-input {
+        width: min(240px, 36vw);
+      }
+
+      .settings-field {
+        display: grid;
+        gap: 7px;
+      }
+
+      .settings-field label {
+        color: var(--text-muted);
+        font-size: 13px;
+        font-weight: 520;
+      }
+
+      .settings-field textarea {
+        min-height: 84px;
+        resize: vertical;
+      }
+
+      .settings-row-main {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+      }
+
+      .settings-row-icon {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        flex: 0 0 34px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--bg-panel);
+        color: var(--text);
+        font-weight: 650;
+        font-size: 12px;
+      }
+
+      .settings-project-list,
+      .settings-plugin-list,
+      .settings-archived-list {
+        display: grid;
+        gap: 10px;
+      }
+
+      .settings-project-row,
+      .settings-plugin-row,
+      .settings-archived-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 14px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--bg-elevated);
+        padding: 12px 14px;
+      }
+
+      .settings-project-row {
+        min-height: 64px;
+      }
+
+      .settings-archived-row {
+        min-height: 58px;
+        border-radius: 0;
+        border-width: 0 0 1px;
+        padding: 10px 14px;
+      }
+
+      .settings-archived-list {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--bg-elevated);
+        overflow: hidden;
+        gap: 0;
+      }
+
+      .settings-archived-row:last-child {
+        border-bottom: 0;
+      }
+
+      .settings-add-button,
+      .settings-icon-action {
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        color: var(--text);
+      }
+
+      .settings-icon-action.danger {
+        background: transparent;
+        color: var(--text-faint);
+      }
+
+      .settings-row-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .settings-card-caption {
+        color: var(--text-faint);
+        font-size: 12px;
+      }
+
+      .settings-empty-card {
+        display: grid;
+        place-items: center;
+        min-height: 138px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--bg-elevated);
+        color: var(--text-muted);
+        text-align: center;
+        padding: 22px;
+      }
+
+      .settings-empty-card .glyph {
+        width: 34px;
+        height: 34px;
+        margin: 0 auto 8px;
+        color: var(--text);
+      }
+
+      .settings-progress-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .settings-progress {
+        width: 160px;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        overflow: hidden;
+      }
+
+      .settings-progress span {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--text);
+      }
+
+      .settings-offer-pill {
+        border-radius: 999px;
+        background: #f3e8ff;
+        color: #9a4cff;
+        padding: 5px 10px;
+        font-weight: 560;
+      }
+
+      .settings-danger,
+      .settings-action-pill.danger {
+        background: var(--red-soft);
+        color: #ff4d45;
+        border-color: transparent;
+      }
+
+      .theme-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 22px;
+      }
+
+      .theme-card {
+        display: grid;
+        gap: 8px;
+        color: var(--text-muted);
+        text-align: center;
+      }
+
+      .theme-card.active {
+        color: var(--text);
+      }
+
+      .theme-preview {
+        position: relative;
+        height: 112px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        overflow: hidden;
+        background: #f6f6f4;
+      }
+
+      .theme-card.active .theme-preview {
+        border: 2px solid var(--text);
+      }
+
+      .theme-preview.system {
+        background: linear-gradient(90deg, #a5a5a1 0 50%, #5f5f5d 50% 100%);
+      }
+
+      .theme-preview.light {
+        background: #f6f6f4;
+      }
+
+      .theme-preview.dark {
+        background: #60605d;
+      }
+
+      .theme-preview::before {
+        content: "";
+        position: absolute;
+        left: 14%;
+        right: 14%;
+        bottom: 12%;
+        height: 58%;
+        border-radius: 8px 8px 0 0;
+        background: rgb(255 255 255 / 0.82);
+        box-shadow: inset 0 -22px 0 rgb(0 0 0 / 0.04);
+      }
+
+      .theme-preview.dark::before {
+        background: #f9f9f7;
+      }
+
+      .theme-preview.system::before {
+        background: linear-gradient(90deg, #f9f9f7 0 50%, #30302e 50% 100%);
+      }
+
+      .settings-color-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-width: 146px;
+        min-height: 30px;
+        border-radius: 9px;
+        padding: 0 11px;
+        border: 1px solid var(--line);
+        background: var(--bg-panel);
+        color: var(--text);
+      }
+
+      .settings-color-pill.blue {
+        background: #339cff;
+        color: #ffffff;
+        border-color: #339cff;
+      }
+
+      .settings-color-pill.dark {
+        background: #181818;
+        color: #ffffff;
+        border-color: #181818;
+      }
+
+      .settings-range {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 220px;
+      }
+
+      .settings-range-track {
+        position: relative;
+        flex: 1;
+        height: 3px;
+        border-radius: 999px;
+        background: #3299ff;
+      }
+
+      .settings-range-track::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: var(--range, 55%);
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        background: var(--text);
+      }
+
+      .settings-menu-wrap {
+        position: relative;
+      }
+
+      .settings-add-menu {
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0;
+        z-index: 4;
+        display: none;
+        width: 164px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--bg-elevated);
+        box-shadow: var(--shadow);
+        padding: 6px;
+      }
+
+      .settings-add-menu.open {
+        display: grid;
+      }
+
+      .settings-add-menu button {
+        display: grid;
+        grid-template-columns: 20px minmax(0, 1fr);
+        gap: 8px;
+        align-items: center;
+        min-height: 32px;
+        border-radius: 8px;
+        padding: 0 8px;
+        text-align: left;
+      }
+
+      .settings-add-menu button:hover {
+        background: var(--accent-soft);
+      }
+
+      .settings-market-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 72;
+        display: none;
+        place-items: center;
+        background: rgb(0 0 0 / 0.22);
+      }
+
+      .settings-market-backdrop.open {
+        display: grid;
+      }
+
+      .settings-market-panel {
+        width: min(620px, calc(100vw - 40px));
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: var(--bg-elevated);
+        box-shadow: var(--shadow);
+        padding: 20px;
+      }
+
+      .settings-market-head,
+      .settings-market-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .settings-market-body {
+        display: grid;
+        gap: 13px;
+        margin-top: 26px;
+      }
+
+      .settings-market-foot {
+        justify-content: flex-end;
+        margin-top: 20px;
+      }
+
+      .settings-modal-muted {
+        color: var(--text-muted);
+      }
+
+      .dock-options {
+        display: flex;
+        gap: 8px;
+      }
+
+      .dock-option {
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--bg-panel);
+      }
+
+      .dock-option.active {
+        border-color: var(--text);
+      }
+
+      body *,
+      body *::before,
+      body *::after {
+        font-weight: 400 !important;
+      }
+
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 24px;
+        z-index: 80;
+        transform: translateX(-50%) translateY(18px);
+        opacity: 0;
+        pointer-events: none;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--bg-elevated);
+        box-shadow: var(--shadow);
+        padding: 10px 13px;
+        color: var(--text);
+        transition:
+          opacity 0.18s ease,
+          transform 0.18s ease;
+      }
+
+      .toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+
+      @media (max-width: 1080px) {
+        .app {
+          grid-template-columns: 260px minmax(360px, 1fr);
+        }
+
+        .details {
+          width: min(360px, 90vw);
+        }
+
+        .project-strip {
+          left: calc(50vw + 130px);
+        }
+
+        body.details-collapsed .details {
+          display: none;
+        }
+      }
+
+      @media (min-width: 1180px) {
+        body[data-screen="thread"] .conversation,
+        body[data-screen="thread"] .composer-wrap {
+          padding-right: 390px;
+        }
+      }
+
+      @media (max-width: 760px) {
+        body {
+          overflow: auto;
+        }
+
+        .app {
+          min-width: 0;
+          height: auto;
+          min-height: 100vh;
+          grid-template-columns: 1fr;
+          grid-template-rows: auto 44px minmax(560px, 1fr);
+        }
+
+        .titlebar {
+          grid-column: 1;
+          grid-row: 2;
+        }
+
+        .sidebar {
+          grid-column: 1;
+          grid-row: 1;
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+          max-height: 320px;
+        }
+
+        .main {
+          grid-column: 1;
+          grid-row: 3;
+        }
+
+        .project-strip {
+          left: 50%;
+        }
+
+        .home-suggestions,
+        .plugin-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .details {
+          left: 12px;
+          right: 12px;
+          top: 94px;
+          width: auto;
+        }
+
+        .task-header,
+        .composer-wrap,
+        .conversation {
+          padding-left: 14px;
+          padding-right: 14px;
+        }
+
+        .header-controls {
+          display: none;
+        }
+
+        .message,
+        .event-row,
+        .decision-card,
+        .plan-card {
+          margin-left: 0;
+          padding-left: 0;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          scroll-behavior: auto !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body data-screen="thread">
+    <div class="app">
+      <header class="titlebar app-header-tint" data-app-shell-header-edge-scroll data-ds-part="header">
+        <button class="icon-button" type="button" aria-label="Back">
+          <svg class="glyph" viewBox="0 0 24 24"><path d="M15 18 9 12l6-6" /></svg>
+        </button>
+        <button class="icon-button" type="button" aria-label="Forward">
+          <svg class="glyph" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg>
+        </button>
+        <div class="brand" id="surfaceTitle">
+          <svg class="glyph" viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>
+          <span>制定 Codex GUI 实现计划</span>
+        </div>
+        <div class="top-actions">
+          <button class="icon-button" id="toggleDreamSkin" type="button" title="Dream Skin preview" aria-label="Dream Skin preview">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M12 3c4 3 6 6 6 9a6 6 0 0 1-12 0c0-3 2-6 6-9z" /><path d="M9 14c1.5 1 4.5 1 6 0" /></svg>
+          </button>
+          <button class="small-button" id="openPalette" type="button">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h16" /></svg>
+            Command
+          </button>
+          <button class="icon-button" id="toggleDetails" type="button" title="Details" aria-label="Details">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM15 5v14" /></svg>
+          </button>
+          <button class="icon-button" id="openSettings" type="button" title="Settings" aria-label="Settings">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2 3-.2-.1a1.8 1.8 0 0 0-2 .1 1.8 1.8 0 0 0-.8 1.7V22h-3.6v-.3a1.8 1.8 0 0 0-.8-1.7 1.8 1.8 0 0 0-2-.1l-.2.1-2-3 .1-.1A1.7 1.7 0 0 0 4.6 15 1.8 1.8 0 0 0 3 14H2v-4h1a1.8 1.8 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7l2-3 .2.1a1.8 1.8 0 0 0 2-.1 1.8 1.8 0 0 0 .8-1.7V2h3.6v.3a1.8 1.8 0 0 0 .8 1.7 1.8 1.8 0 0 0 2 .1l.2-.1 2 3-.1.1a1.7 1.7 0 0 0-.3 1.9 1.8 1.8 0 0 0 1.6 1h1v4h-1a1.8 1.8 0 0 0-1.6 1z" /></svg>
+          </button>
+        </div>
+      </header>
+
+      <aside class="sidebar app-shell-left-panel" data-ds-part="sidebar">
+        <div class="sidebar-window">
+          <div class="traffic" aria-hidden="true">
+            <span class="dot red"></span>
+            <span class="dot yellow"></span>
+            <span class="dot green"></span>
+          </div>
+          <div class="sidebar-chrome">
+            <button class="sidebar-brand" type="button" data-screen-nav="thread">
+              <span>Codex</span>
+              <svg class="glyph" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
+            </button>
+            <div class="sidebar-icons">
+              <button class="icon-button" type="button" aria-label="Search">
+                <svg class="glyph" viewBox="0 0 24 24"><path d="m21 21-4.3-4.3M10.8 18a7.2 7.2 0 1 1 0-14.4 7.2 7.2 0 0 1 0 14.4z" /></svg>
+              </button>
+              <button class="icon-button" type="button" aria-label="Notifications">
+                <svg class="glyph" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" /><path d="M10 21h4" /></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="sidebar-head">
+          <button class="side-nav-button active" id="newTask" type="button" data-screen-nav="home">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>
+            <span>新对话</span>
+            <span class="nav-plus" aria-hidden="true">
+              <svg class="glyph" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+            </span>
+          </button>
+        </div>
+        <nav class="side-nav" aria-label="Codex navigation">
+          <button class="side-nav-button" type="button" data-sidebar-action="拉取请求">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M7 4v16" /><path d="M17 4v5a3 3 0 0 1-3 3H7" /><path d="M7 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM17 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z" /></svg>
+            <span>拉取请求</span>
+            <span></span>
+          </button>
+          <button class="side-nav-button" type="button" data-sidebar-action="站点">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" /></svg>
+            <span>站点</span>
+            <span></span>
+          </button>
+          <button class="side-nav-button" type="button" data-sidebar-action="已安排">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M12 8v5l3 2" /><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" /></svg>
+            <span>已安排</span>
+            <span class="nav-dot" aria-hidden="true"></span>
+          </button>
+          <button class="side-nav-button" type="button" data-screen-nav="plugins">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M12 3a4 4 0 0 0-4 4v5a4 4 0 0 0 8 0V9" /><path d="M16 7a4 4 0 1 1 4 4h-4" /><path d="M8 17a4 4 0 1 0 4-4H8" /></svg>
+            <span>插件</span>
+            <span></span>
+          </button>
+        </nav>
+        <div class="task-list" id="taskList"></div>
+        <div class="account-popover" id="accountMenu" role="menu" aria-hidden="true">
+          <div class="account-menu-head">
+            <span class="account-avatar">QW</span>
+            <span class="account-name">qiangsheng wang</span>
+          </div>
+          <div class="account-menu-list">
+            <button class="account-menu-item" type="button" role="menuitem" data-account-action="usage">
+              <svg class="glyph" viewBox="0 0 24 24"><path d="M4 13a8 8 0 1 1 16 0" /><path d="M12 13l4-4" /><path d="M6 18h12" /></svg>
+              <span>剩余用量</span>
+              <span class="menu-chevron">›</span>
+            </button>
+            <button class="account-menu-item" type="button" role="menuitem" data-account-action="pets">
+              <svg class="glyph" viewBox="0 0 24 24"><path d="M7 10h.01M17 10h.01" /><path d="M8 15c2 2 6 2 8 0" /><path d="M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16z" /></svg>
+              <span>显示宠物</span>
+              <span></span>
+            </button>
+            <button class="account-menu-item" type="button" role="menuitem" data-account-action="invite">
+              <svg class="glyph" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4z" /><path d="M22 2 11 13" /></svg>
+              <span>邀请好友</span>
+              <span></span>
+            </button>
+            <button class="account-menu-item" type="button" role="menuitem" data-account-action="settings">
+              <svg class="glyph" viewBox="0 0 24 24"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2 3-.2-.1a1.8 1.8 0 0 0-2 .1 1.8 1.8 0 0 0-.8 1.7V22h-3.6v-.3a1.8 1.8 0 0 0-.8-1.7 1.8 1.8 0 0 0-2-.1l-.2.1-2-3 .1-.1A1.7 1.7 0 0 0 4.6 15 1.8 1.8 0 0 0 3 14H2v-4h1a1.8 1.8 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7l2-3 .2.1a1.8 1.8 0 0 0 2-.1 1.8 1.8 0 0 0 .8-1.7V2h3.6v.3a1.8 1.8 0 0 0 .8 1.7 1.8 1.8 0 0 0 2 .1l.2-.1 2 3-.1.1a1.7 1.7 0 0 0-.3 1.9 1.8 1.8 0 0 0 1.6 1h1v4h-1a1.8 1.8 0 0 0-1.6 1z" /></svg>
+              <span>设置</span>
+              <span class="menu-shortcut">⌘,</span>
+            </button>
+            <button class="account-menu-item" type="button" role="menuitem" data-account-action="logout">
+              <svg class="glyph" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" /><path d="M10 17l5-5-5-5" /><path d="M15 12H3" /></svg>
+              <span>退出登录</span>
+              <span></span>
+            </button>
+          </div>
+        </div>
+        <div class="sidebar-foot">
+          <div class="account-bar">
+            <button class="account-trigger" id="accountTrigger" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="account-avatar">QW</span>
+              <span class="account-name">qiangsheng wang</span>
+            </button>
+            <button class="download-button" id="updateStatus" type="button" title="更新状态" aria-label="更新状态">
+              <svg class="glyph" viewBox="0 0 24 24"><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M5 19h14" /></svg>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main main-surface" data-app-shell-main-surface data-ds-part="main">
+        <div class="task-header">
+          <div class="task-heading">
+            <h1 id="taskTitle"></h1>
+            <div class="crumbs" id="taskCrumbs"></div>
+          </div>
+          <div class="header-controls">
+            <span class="pill strong" id="taskStatusPill"></span>
+            <span class="pill" id="taskModelPill"></span>
+            <button class="small-button" id="simulateReview" type="button">
+              <svg class="glyph" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10" /></svg>
+              Review
+            </button>
+          </div>
+        </div>
+        <section class="conversation thread-scroll-container" id="conversation" aria-label="Conversation" data-ds-part="thread">
+          <div class="thread" id="thread"></div>
+        </section>
+        <div class="composer-wrap">
+          <form class="composer composer-surface-chrome" id="composer" data-ds-part="composer">
+            <textarea id="prompt" rows="3" placeholder="Ask DSH to work on this project"></textarea>
+            <div class="composer-actions _footer_" data-ds-part="composer-toolbar">
+              <div class="mode-strip" id="modeStrip">
+                <button class="mode-option active" type="button" data-mode="local">Local</button>
+                <button class="mode-option" type="button" data-mode="worktree">Worktree</button>
+                <button class="mode-option" type="button" data-mode="cloud">Cloud</button>
+                <span class="tag">workspace-write</span>
+                <span class="tag">network prompt</span>
+              </div>
+              <button class="primary-button" id="sendPrompt" type="submit">
+                <svg class="glyph" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                Send
+              </button>
+            </div>
+          </form>
+        </div>
+      </main>
+
+      <aside class="details">
+        <div class="details-head">
+          <div class="details-title" id="detailsTitle">Details</div>
+          <button class="icon-button" id="closeDetails" type="button" title="Close details" aria-label="Close details">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
+          </button>
+        </div>
+        <div class="details-tabs" role="tablist" aria-label="Details tabs">
+          <button class="details-tab active" type="button" data-tab="activity">Activity</button>
+          <button class="details-tab" type="button" data-tab="files">Files</button>
+          <button class="details-tab" type="button" data-tab="review">Review</button>
+          <button class="details-tab" type="button" data-tab="settings">Settings</button>
+        </div>
+        <div class="details-body" id="detailsBody"></div>
+      </aside>
+    </div>
+
+    <section class="settings-view" id="settingsView" aria-hidden="true">
+      <aside class="settings-nav" aria-label="设置导航">
+        <div class="settings-nav-chrome">
+          <div class="traffic" aria-hidden="true">
+            <span class="dot red"></span>
+            <span class="dot yellow"></span>
+            <span class="dot green"></span>
+          </div>
+          <button class="settings-back" id="settingsBack" type="button">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M15 18 9 12l6-6" /></svg>
+            <span>返回应用</span>
+          </button>
+          <label class="settings-search">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="m21 21-4.3-4.3M10.8 18a7.2 7.2 0 1 1 0-14.4 7.2 7.2 0 0 1 0 14.4z" /></svg>
+            <input placeholder="搜索设置..." autocomplete="off" />
+          </label>
+        </div>
+        <div class="settings-nav-group">
+          <div class="settings-nav-label">个人</div>
+          <button class="settings-nav-item active" type="button">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2 3-.2-.1a1.8 1.8 0 0 0-2 .1 1.8 1.8 0 0 0-.8 1.7V22h-3.6v-.3a1.8 1.8 0 0 0-.8-1.7 1.8 1.8 0 0 0-2-.1l-.2.1-2-3 .1-.1A1.7 1.7 0 0 0 4.6 15 1.8 1.8 0 0 0 3 14H2v-4h1a1.8 1.8 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7l2-3 .2.1a1.8 1.8 0 0 0 2-.1 1.8 1.8 0 0 0 .8-1.7V2h3.6v.3a1.8 1.8 0 0 0 .8 1.7 1.8 1.8 0 0 0 2 .1l.2-.1 2 3-.1.1a1.7 1.7 0 0 0-.3 1.9 1.8 1.8 0 0 0 1.6 1h1v4h-1a1.8 1.8 0 0 0-1.6 1z" /></svg>
+            <span>常规</span>
+            <span></span>
+          </button>
+          <button class="settings-nav-item" type="button">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0" /><path d="M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10z" /></svg>
+            <span>个人资料</span>
+            <span></span>
+          </button>
+          <button class="settings-nav-item" type="button">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4" /><path d="M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" /></svg>
+            <span>外观</span>
+            <span></span>
+          </button>
+          <button class="settings-nav-item" type="button">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M12 3v10" /><path d="M8 11a4 4 0 0 0 8 0V7a4 4 0 0 0-8 0z" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
+            <span>语音</span>
+            <span></span>
+          </button>
+          <button class="settings-nav-item" type="button">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M5 5h14v14H5z" /><path d="M9 9h6M9 13h6" /></svg>
+            <span>配置</span>
+            <span></span>
+          </button>
+          <button class="settings-nav-item" type="button">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z" /><path d="M12 7v5l3 2" /></svg>
+            <span>个性化</span>
+            <span></span>
+          </button>
+          <button class="settings-nav-item" type="button">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M7 10h.01M17 10h.01" /><path d="M8 15c2 2 6 2 8 0" /><path d="M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16z" /></svg>
+            <span>Pets</span>
+            <span></span>
+          </button>
+          <button class="settings-nav-item" type="button">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M5 5h14v14H5z" /><path d="M9 9h.01M15 9h.01M9 15h.01M15 15h.01" /></svg>
+            <span>键盘快捷键</span>
+            <span></span>
+          </button>
+          <button class="settings-nav-item" type="button">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M4 13a8 8 0 1 1 16 0" /><path d="M12 13l4-4" /><path d="M6 18h12" /></svg>
+            <span>使用情况和计费</span>
+            <span></span>
+          </button>
+          <button class="settings-nav-item" type="button">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
+            <span>账户</span>
+            <span>↗</span>
+          </button>
+        </div>
+        <div class="settings-nav-group">
+          <div class="settings-nav-label">集成</div>
+          <button class="settings-nav-item" type="button">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M4 4h16v16H4z" /><path d="M8 8h8M8 12h8M8 16h5" /></svg>
+            <span>智能快照</span>
+            <span></span>
+          </button>
+          <button class="settings-nav-item" type="button">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M12 3a4 4 0 0 0-4 4v5a4 4 0 0 0 8 0V9" /><path d="M16 7a4 4 0 1 1 4 4h-4" /></svg>
+            <span>插件</span>
+            <span></span>
+          </button>
+          <button class="settings-nav-item" type="button">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M4 6h16v12H4z" /><path d="M8 10h8M8 14h5" /></svg>
+            <span>浏览器</span>
+            <span></span>
+          </button>
+          <button class="settings-nav-item" type="button">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M8 9h8M8 15h8" /><path d="M12 3v18" /></svg>
+            <span>电脑操控</span>
+            <span></span>
+          </button>
+        </div>
+        <div class="settings-nav-group">
+          <div class="settings-nav-label">编码</div>
+          <button class="settings-nav-item" type="button">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M6 4v16M18 4v16M6 12h12" /></svg>
+            <span>钩子</span>
+            <span></span>
+          </button>
+          <button class="settings-nav-item" type="button">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1" /><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1" /></svg>
+            <span>连接</span>
+            <span></span>
+          </button>
+          <button class="settings-nav-item" type="button">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M6 3v18" /><path d="M18 3v6a3 3 0 0 1-3 3H6" /><path d="M18 15a3 3 0 0 0-3-3" /></svg>
+            <span>Git</span>
+            <span></span>
+          </button>
+          <button class="settings-nav-item" type="button">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16" /><path d="M7 4v16M17 4v16" /></svg>
+            <span>环境</span>
+            <span></span>
+          </button>
+          <button class="settings-nav-item" type="button">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M4 5h16v14H4z" /><path d="M9 5v14M15 5v14" /></svg>
+            <span>工作树</span>
+            <span></span>
+          </button>
+        </div>
+        <div class="settings-nav-group">
+          <div class="settings-nav-label">已归档</div>
+          <button class="settings-nav-item" type="button">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M4 7h16M6 7v12h12V7" /><path d="M9 11h6" /></svg>
+            <span>已归档的聊天</span>
+            <span></span>
+          </button>
+        </div>
+      </aside>
+      <main class="settings-content">
+        <div class="settings-inner" id="settingsContent">
+          <h2>常规</h2>
+          <section class="settings-section">
+            <h3>权限</h3>
+            <div class="settings-card">
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">默认权限</div>
+                  <div class="setting-copy">默认情况下，ChatGPT 可以读取和编辑其工作空间中的文件。需要时，它可以请求额外访问权限</div>
+                </div>
+                <span class="switch on" role="switch" aria-checked="true"></span>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">自动审核</div>
+                  <div class="setting-copy">ChatGPT 可以读取和编辑其工作空间中的文件。ChatGPT 会自动审查额外访问权限请求。</div>
+                </div>
+                <span class="switch on" role="switch" aria-checked="true"></span>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">完全访问权限</div>
+                  <div class="setting-copy">允许访问网络命令，并在完整访问权限运行时执行高风险操作前保持显式审批。</div>
+                </div>
+                <span class="switch on" role="switch" aria-checked="true"></span>
+              </div>
+            </div>
+          </section>
+          <section class="settings-section">
+            <h3>常规</h3>
+            <div class="settings-card">
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">默认文件打开目标</div>
+                  <div class="setting-copy">默认打开文件和文件夹的位置</div>
+                </div>
+                <button class="settings-select-pill" type="button">Cursor <svg class="glyph" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg></button>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">语言</div>
+                  <div class="setting-copy">应用 UI 语言</div>
+                </div>
+                <button class="settings-select-pill" type="button">自动检测 <svg class="glyph" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg></button>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">在菜单栏中显示</div>
+                  <div class="setting-copy">关闭主窗口后，仍在 macOS 菜单栏中保留 ChatGPT</div>
+                </div>
+                <span class="switch on" role="switch" aria-checked="true"></span>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">底部面板</div>
+                  <div class="setting-copy">在应用标题栏中显示底部面板控件</div>
+                </div>
+                <span class="switch on" role="switch" aria-checked="true"></span>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">默认终端位置</div>
+                  <div class="setting-copy">选择终端快捷键和环境操作在何处打开终端标签页</div>
+                </div>
+                <span class="settings-segment"><span class="active">底部</span><span>右侧</span></span>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">运行时防止系统休眠</div>
+                  <div class="setting-copy">在 ChatGPT 运行任务时，让电脑保持唤醒状态</div>
+                </div>
+                <span class="switch" role="switch" aria-checked="false"></span>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">速度</div>
+                  <div class="setting-copy">选择 ChatGPT 在聊天、子智能体和压缩中的运行速度</div>
+                </div>
+                <button class="settings-select-pill" type="button">标准 <svg class="glyph" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg></button>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">建议提示</div>
+                  <div class="setting-copy">搜索项目文件和已连接应用，建议下一步操作</div>
+                </div>
+                <span class="switch" role="switch" aria-checked="false"></span>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">从其他 AI 应用导入工作内容</div>
+                  <div class="setting-copy">导入您的设置、项目和最近聊天记录</div>
+                </div>
+                <button class="settings-action-pill" type="button">导入</button>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">打开源许可证</div>
+                  <div class="setting-copy">捆绑依赖项的第三方声明</div>
+                </div>
+                <button class="settings-action-pill" type="button">查看</button>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <div class="setting-title">Plugins</div>
+                  <div class="setting-copy">Allow ChatGPT to use installed plugins</div>
+                </div>
+                <span class="switch on" role="switch" aria-checked="true"></span>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </section>
+
+    <div class="command-palette" id="palette" aria-hidden="true">
+      <div class="palette-panel" role="dialog" aria-modal="true" aria-label="Command palette" data-ds-part="dialog">
+        <div class="palette-input">
+          <svg class="glyph" viewBox="0 0 24 24"><path d="m21 21-4.3-4.3M10.8 18a7.2 7.2 0 1 1 0-14.4 7.2 7.2 0 0 1 0 14.4z" /></svg>
+          <input id="paletteInput" placeholder="Run a command" autocomplete="off" />
+        </div>
+        <div class="command-list" id="commandList"></div>
+      </div>
+    </div>
+
+    <div class="modal" id="settingsModal" aria-hidden="true">
+      <div class="modal-panel" role="dialog" aria-modal="true" aria-label="Settings" data-ds-part="dialog">
+        <div class="modal-head">
+          <strong>Settings</strong>
+          <button class="icon-button" id="closeSettings" type="button" title="Close settings" aria-label="Close settings">
+            <svg class="glyph" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" /></svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="settings-grid">
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">Theme</div>
+                <div class="setting-copy">Light and dark appearance.</div>
+              </div>
+              <button class="switch" id="themeSwitch" type="button" aria-label="Theme"></button>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">Approval profile</div>
+                <div class="setting-copy">Workspace and command policy.</div>
+              </div>
+              <select id="approvalSelect">
+                <option>workspace-write</option>
+                <option>read-only</option>
+                <option>full-access</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-title">Model</div>
+                <div class="setting-copy">Default model for new turns.</div>
+              </div>
+              <select id="modelSelect">
+                <option>deepseek-reasoner</option>
+                <option>deepseek-chat</option>
+                <option>openai-codex</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="primary-button" id="saveSettings" type="button">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      const now = new Date()
+
+      const state = {
+        screen: "thread",
+        selectedTaskId: "task-gui",
+        detailsTab: "activity",
+        selectedFile: "packages/client/connection/src/electron-client.ts",
+        streamingTimer: null,
+        commandIndex: 0,
+        settingsPage: "general",
+        settingsPluginMenuOpen: false,
+        settingsMarketOpen: false,
+        tasks: [
+          {
+            id: "task-gui",
+            title: "设计 Electron GUI 客户端",
+            project: "deepseek-harness",
+            branch: "codex/gui-prototype",
+            status: "running",
+            mode: "local",
+            model: "deepseek-reasoner",
+            updated: "just now",
+            unread: 2,
+            approval: "workspace-write",
+            plan: [
+              { text: "对齐 Codex app-server 的 Thread / Turn / Item 产品语义", status: "done" },
+              { text: "复用 Web client 插槽和 ApiProxy 协议，不另造业务状态", status: "current" },
+              { text: "设计 Electron IPC carrier 与 native shell 能力", status: "todo" },
+              { text: "补齐桌面回归：审批、问题、Review、设置、任务切换", status: "todo" }
+            ],
+            files: [
+              { path: "packages/client/connection/src/electron-client.ts", add: 128, del: 0, status: "new" },
+              { path: "packages/client/modules/src/manifest-carrier.ts", add: 74, del: 18, status: "modified" },
+              { path: "apps/desktop/src/main.ts", add: 92, del: 0, status: "new" }
+            ],
+            events: [
+              { title: "Thread resumed", meta: "Session projection restored from log", active: false },
+              { title: "Plan updated", meta: "4 steps, 1 in progress", active: false },
+              { title: "Tool running", meta: "rg packages/client connection", active: true }
+            ],
+            messages: [
+              {
+                role: "user",
+                author: "You",
+                time: "10:42",
+                text: "先用 html 生成一下客户端界面，包括产品交互逻辑。可以学习一下 codex 的，或者功能上像素级复制 codex 的。"
+              },
+              {
+                role: "assistant",
+                author: "DSH",
+                time: "10:43",
+                text:
+                  "我会先把产品语义拉齐到 Codex 的任务模型：左侧是任务和项目，中央是轮次与工具流，右侧承载详情、文件、Review 和设置。这个 HTML 只做客户端原型，后续实现应迁回 client plugin 和 Host transport。"
+              },
+              {
+                type: "tool",
+                title: "Read client architecture",
+                status: "complete",
+                output:
+                  "$ rg \"AbstractApiClient|WebApiClient|AppWebEntry\" packages/client packages/host\npackages/host/apiproxy/src/fetch/client.ts\npackages/client/connection/src/client/web-api-client.ts\npackages/client/web/src/app-web-entry.ts"
+              },
+              {
+                type: "plan",
+                title: "Implementation plan",
+                body: "这个原型把 Codex 的 Thread / Turn / Item 语义映射到 DSH 的 Session / turn / event projection，并演示 Electron GUI 需要保留的交互粒度。",
+                steps: [
+                  "任务列表保持会话级状态和多任务切换。",
+                  "对话流呈现消息、工具、审批、问题和计划评审。",
+                  "详情栏承载文件、Review、活动和运行设置。"
+                ],
+                decided: false
+              }
+            ]
+          },
+          {
+            id: "task-review",
+            title: "Review ApiProxy transport carrier",
+            project: "deepseek-harness",
+            branch: "codex/ipc-carrier",
+            status: "waiting",
+            mode: "worktree",
+            model: "deepseek-reasoner",
+            updated: "8 min ago",
+            unread: 1,
+            approval: "read-only",
+            plan: [
+              { text: "Inspect current WebApiClient", status: "done" },
+              { text: "Compare in-process and IPC carriage", status: "current" },
+              { text: "Draft carrier test matrix", status: "todo" }
+            ],
+            files: [
+              { path: "packages/host/apiproxy/src/fetch/client.ts", add: 36, del: 10, status: "modified" },
+              { path: "packages/client/connection/src/client/ipc-api-client.ts", add: 84, del: 0, status: "new" }
+            ],
+            events: [
+              { title: "Approval requested", meta: "Command needs network access", active: true },
+              { title: "Turn paused", meta: "Waiting for user decision", active: false }
+            ],
+            messages: [
+              {
+                role: "user",
+                author: "You",
+                time: "10:29",
+                text: "检查一下 carrier 设计，重点看 IPC 是否能复用 AbstractApiClient。"
+              },
+              {
+                role: "assistant",
+                author: "DSH",
+                time: "10:30",
+                text:
+                  "结论倾向于复用 base class：协议不变，只替换 doFetch 和下行订阅。真正需要抽象的是 Host connection registry，而不是 API 方法本身。"
+              },
+              {
+                type: "approval",
+                title: "Run command",
+                body: "pnpm run test:gui 会访问本地构建产物并启动浏览器测试。当前 profile 需要显式确认。",
+                command: "pnpm run test:gui",
+                decision: null
+              }
+            ]
+          },
+          {
+            id: "task-docs",
+            title: "整理 GUI / TUI 架构对齐颗粒度",
+            project: "deepseek-harness",
+            branch: "main",
+            status: "complete",
+            mode: "local",
+            model: "deepseek-chat",
+            updated: "23 min ago",
+            unread: 0,
+            approval: "workspace-write",
+            plan: [
+              { text: "总体分层", status: "done" },
+              { text: "协议与事件粒度", status: "done" },
+              { text: "测试层级", status: "done" }
+            ],
+            files: [],
+            events: [
+              { title: "Final response sent", meta: "Architecture alignment summary", active: false }
+            ],
+            messages: [
+              {
+                role: "assistant",
+                author: "DSH",
+                time: "10:18",
+                text:
+                  "要对齐的不是 UI 外观，而是同一组核心事实、同一条协议、不同 surface 的渲染方式。"
+              }
+            ]
+          }
+        ]
+      }
+
+      const commands = [
+        { id: "new", title: "New task", meta: "Create a local task", action: () => createTask() },
+        { id: "review", title: "Open review pane", meta: "Switch details to Review", action: () => switchDetails("review") },
+        { id: "approval", title: "Insert approval request", meta: "Simulate a blocking command", action: () => insertApproval() },
+        { id: "question", title: "Ask a question", meta: "Simulate ask_user_question", action: () => insertQuestion() },
+        { id: "plan", title: "Request plan review", meta: "Insert a plan card", action: () => insertPlan() },
+        { id: "theme", title: "Toggle theme", meta: "Switch light and dark", action: () => toggleTheme() },
+        { id: "details", title: "Toggle details", meta: "Show or hide right panel", action: () => toggleDetails() }
+      ]
+
+      const sidebarProjects = [
+        { name: "DeepSeekHarness", task: "task-gui" },
+        { name: "标书生成" },
+        { name: "e2e_tdd_skill_demo" },
+        {
+          name: "九江银行投标",
+          children: ["整理标书文档提示词", "制作iOS自动化测试宣传视频", "从本地导入技能"]
+        },
+        { name: "fastapi", children: ["美化演示文稿", "创建 FastAPI demo"] },
+        { name: "autotester-use" },
+        { name: "TestCopilot", dot: true },
+        { name: "midscene" },
+        { name: "wisdom-plat-b" }
+      ]
+
+      const sidebarRecents = [
+        { title: "每日简报", clock: true, dot: true },
+        { title: "每日简报", clock: true, dot: true },
+        { title: "创建 AI 测试团队首页", dot: true },
+        { title: "每日简报", clock: true, ring: true },
+        { title: "为手机安装 webdriveragentrunner" }
+      ]
+
+      const el = (id) => document.getElementById(id)
+      const task = () => state.tasks.find((item) => item.id === state.selectedTaskId) || state.tasks[0]
+      const escapeHtml = (value) =>
+        String(value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+
+      function statusText(status) {
+        return {
+          running: "Running",
+          waiting: "Waiting",
+          complete: "Complete"
+        }[status]
+      }
+
+      function render() {
+        document.body.dataset.screen = state.screen
+        renderTasks()
+        renderHeader()
+        renderThread()
+        renderDetails()
+        renderModes()
+      }
+
+      function renderTasks() {
+        const list = el("taskList")
+        const folderIcon =
+          '<svg class="glyph" viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>'
+        const clockIcon =
+          '<span class="recent-clock" aria-hidden="true"><svg class="glyph" viewBox="0 0 24 24"><path d="M12 8v5l3 2" /><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" /></svg></span>'
+
+        const projects = sidebarProjects
+          .map((project) => {
+            const attrs = project.task
+              ? `data-task="${escapeHtml(project.task)}"`
+              : `data-sidebar-action="${escapeHtml(project.name)}"`
+            const isActive = project.task === state.selectedTaskId && state.screen === "thread"
+            const children = (project.children || [])
+              .map(
+                (child) => `
+                  <button class="project-child" type="button" data-sidebar-action="${escapeHtml(child)}">
+                    <span class="project-name">${escapeHtml(child)}</span>
+                    <span></span>
+                  </button>
+                `
+              )
+              .join("")
+            return `
+              <button class="project-row ${isActive ? "active" : ""}" type="button" ${attrs}>
+                ${folderIcon}
+                <span class="project-name">${escapeHtml(project.name)}</span>
+                ${project.dot ? '<span class="nav-dot" aria-hidden="true"></span>' : "<span></span>"}
+              </button>
+              ${children}
+            `
+          })
+          .join("")
+
+        const recents = sidebarRecents
+          .map(
+            (recent) => `
+              <button class="recent-row ${recent.clock || recent.dot || recent.ring ? "" : "plain"}" type="button" data-sidebar-action="${escapeHtml(recent.title)}">
+                <span class="recent-title">${escapeHtml(recent.title)}</span>
+                ${recent.clock ? clockIcon : "<span></span>"}
+                ${recent.dot ? '<span class="nav-dot" aria-hidden="true"></span>' : recent.ring ? '<span class="recent-ring" aria-hidden="true"></span>' : "<span></span>"}
+              </button>
+            `
+          )
+          .join("")
+
+        list.innerHTML = `
+          <section class="sidebar-section" aria-label="项目">
+            <div class="task-group-label">项目</div>
+            ${projects}
+          </section>
+          <section class="sidebar-section" aria-label="最近">
+            <div class="task-group-label">最近</div>
+            ${recents}
+          </section>
+        `
+      }
+
+      function renderHeader() {
+        const current = task()
+        const surfaceTitle = el("surfaceTitle")
+        if (state.screen === "home") {
+          el("taskTitle").textContent = "DeepSeekHarness"
+          surfaceTitle.querySelector("span").textContent = "DeepSeekHarness"
+          el("taskCrumbs").innerHTML = "<span>Local</span><span>/</span><span>master</span>"
+          el("taskStatusPill").textContent = "Home"
+          el("taskModelPill").textContent = current.model
+        } else if (state.screen === "plugins") {
+          el("taskTitle").textContent = "插件"
+          surfaceTitle.querySelector("span").textContent = "插件"
+          el("taskCrumbs").innerHTML = "<span>Codex</span><span>/</span><span>Plugins</span>"
+          el("taskStatusPill").textContent = "Plugins"
+          el("taskModelPill").textContent = "12 installed"
+        } else {
+          el("taskTitle").textContent = current.title
+          surfaceTitle.querySelector("span").textContent = current.title
+          el("detailsTitle").textContent = "环境信息"
+          el("taskCrumbs").innerHTML = `
+            <span>${escapeHtml(current.project)}</span>
+            <span>/</span>
+            <span>${escapeHtml(current.branch)}</span>
+            <span>/</span>
+            <span>${escapeHtml(current.mode)}</span>
+          `
+          el("taskStatusPill").textContent = statusText(current.status)
+          el("taskModelPill").textContent = current.model
+        }
+        document.querySelectorAll(".side-nav-button[data-screen-nav]").forEach((button) => {
+          button.classList.toggle("active", button.dataset.screenNav === state.screen)
+        })
+      }
+
+      function renderThread() {
+        const thread = el("thread")
+        if (state.screen === "home") {
+          thread.innerHTML = renderHome()
+        } else if (state.screen === "plugins") {
+          thread.innerHTML = renderPlugins()
+        } else {
+          thread.innerHTML = task().messages.map(renderMessage).join("")
+        }
+        thread.querySelectorAll("[data-tool-toggle]").forEach((button) => {
+          button.addEventListener("click", () => {
+            button.closest(".tool-card").classList.toggle("collapsed")
+          })
+        })
+        if (state.screen === "thread") {
+          requestAnimationFrame(() => {
+            el("conversation").scrollTop = el("conversation").scrollHeight
+          })
+        }
+      }
+
+      function renderHome() {
+        return `
+          <div class="project-strip group/project-selector" data-ds-part="project-list">
+            <span>▣ DeepSeekHarness</span>
+            <span>▱ 本地</span>
+            <span>⌁ master</span>
+          </div>
+          <div class="home-route" role="main" data-ds-part="home">
+            <svg class="home-icon" data-testid="home-icon" viewBox="0 0 64 64" aria-hidden="true">
+              <path d="M24 9c9 0 16 6 16 15 7 1 12 7 12 14 0 8-7 15-15 15H25c-8 0-15-7-15-15 0-6 4-12 10-14C20 17 21 12 24 9z" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+              <path d="M24 33 16 41m24-8 8 8M28 43h8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+            </svg>
+            <h2 class="home-title">要在 DeepSeekHarness 内开发什么？</h2>
+            <div class="home-suggestions group/home-suggestions">
+              ${[
+                ["探索并理解代码", "M4 12h16M4 6h16M4 18h10"],
+                ["构建新功能、应用或工具", "M12 5v14M5 12h14"],
+                ["审查代码并提出修改建议", "M6 7h12M6 12h12M6 17h8"],
+                ["修复问题和失败", "M12 8v4m0 4h.01M10 3h4l8 16H2z"]
+              ]
+                .map(
+                  ([title, path]) => `
+                    <button class="home-card" type="button" data-home-prompt="${escapeHtml(title)}">
+                      <svg class="glyph" viewBox="0 0 24 24"><path d="${path}" /></svg>
+                      <strong>${escapeHtml(title)}</strong>
+                    </button>
+                  `
+                )
+                .join("")}
+            </div>
+          </div>
+        `
+      }
+
+      function renderPlugins() {
+        const installed = ["GH", "FG", "SL", "GD", "DOC", "PDF", "SHT", "SLD", "DS", "CU", "AI"]
+        const featured = [
+          ["Computer Use", "Control Mac apps from ChatGPT", "CU", ""],
+          ["Chrome", "Control Chrome with ChatGPT", "CH", "安装"],
+          ["Spreadsheets", "Create and edit spreadsheet files", "SH", ""],
+          ["Presentations", "Create and edit presentations", "PR", ""],
+          ["Gmail", "Read and manage Gmail", "GM", "安装"],
+          ["Google Drive", "Work across Drive, Docs, Sheets,...", "GD", "安装"]
+        ]
+        const productivity = [
+          ["Notion", "Notion workflows for specs,...", "NO", "安装"],
+          ["Google Calendar", "Manage Google Calendar events...", "31", "安装"],
+          ["Linear", "Plan and build products", "LN", "安装"],
+          ["ClickUp", "Turn Codex into your ClickUp...", "CU", "安装"],
+          ["Dropbox", "Access, save and share files", "DB", "安装"],
+          ["Asana", "Turn chats into actions", "AS", "安装"]
+        ]
+        const rows = (items) => items
+          .map(
+            ([title, copy, icon, action]) => `
+              <div class="plugin-row">
+                <span class="plugin-icon">${escapeHtml(icon)}</span>
+                <span>
+                  <span class="plugin-row-title">${escapeHtml(title)}</span>
+                  <span class="plugin-row-copy">${escapeHtml(copy)}</span>
+                </span>
+                ${action ? `<button class="small-button" type="button" data-plugin-action="${escapeHtml(title)}">${escapeHtml(action)}</button>` : '<button class="icon-button" type="button" aria-label="More">…</button>'}
+              </div>
+            `
+          )
+          .join("")
+        return `
+          <div class="plugins-page">
+            <div>
+              <div class="plugins-kicker"><button class="active" type="button">插件</button><button type="button">技能</button></div>
+              <div class="plugins-title">
+                <h2>插件</h2>
+                <p>在你常用的工具中与 ChatGPT 协作</p>
+              </div>
+              <label class="search plugin-search">
+                <svg class="glyph" viewBox="0 0 24 24"><path d="m21 21-4.3-4.3M10.8 18a7.2 7.2 0 1 1 0-14.4 7.2 7.2 0 0 1 0 14.4z" /></svg>
+                <input placeholder="搜索插件" />
+              </label>
+            </div>
+            <section class="plugin-section">
+              <div class="section-title"><span>已安装</span><button class="icon-button" type="button" aria-label="Plugin settings">⚙</button></div>
+              <div class="installed-icons">${installed.map((icon) => `<span class="plugin-icon">${icon}</span>`).join("")}</div>
+            </section>
+            <div class="plugin-tabs"><button class="active" type="button">公开</button><button type="button">个人</button></div>
+            <section class="plugin-section">
+              <h3>Featured</h3>
+              <div class="plugin-grid">${rows(featured)}</div>
+            </section>
+            <section class="plugin-section">
+              <h3>Productivity</h3>
+              <div class="plugin-grid">${rows(productivity)}</div>
+            </section>
+          </div>
+        `
+      }
+
+      function renderMessage(message, index) {
+        if (message.type === "tool") return renderTool(message, index)
+        if (message.type === "approval") return renderApproval(message, index)
+        if (message.type === "question") return renderQuestion(message, index)
+        if (message.type === "plan") return renderPlan(message, index)
+        if (message.type === "event") {
+          return `
+            <div class="event-row">
+              ${message.spin ? '<span class="spinner"></span>' : '<span class="status-dot complete"></span>'}
+              <span>${escapeHtml(message.text)}</span>
+            </div>
+          `
+        }
+        const initials = message.role === "user" ? "Y" : "D"
+        const streaming = message.streaming ? '<span class="spinner"></span><span>streaming</span>' : ""
+        const roleAttrs = message.role === "user"
+          ? 'data-message-author-role="user" data-local-conversation-user-anchor="true"'
+          : 'data-message-author-role="assistant" data-local-conversation-final-assistant="true"'
+        return `
+          <article class="message ${message.role}" ${roleAttrs} data-ds-part="message">
+            <div class="avatar">${initials}</div>
+            <div class="message-body">
+              <div class="message-meta">
+                <span>${escapeHtml(message.author)}</span>
+                <span>${escapeHtml(message.time)}</span>
+                ${streaming}
+              </div>
+              <div class="bubble">${paragraphs(message.text)}</div>
+            </div>
+          </article>
+        `
+      }
+
+      function paragraphs(text) {
+        return String(text)
+          .split(/\n{2,}/)
+          .map((part) => `<p>${escapeHtml(part).replace(/\n/g, "<br />")}</p>`)
+          .join("")
+      }
+
+      function renderTool(message, index) {
+        const busy = message.status === "running"
+        return `
+          <div class="message">
+            <div class="avatar">T</div>
+            <div class="message-body">
+              <div class="tool-card ${message.collapsed ? "collapsed" : ""}">
+                <div class="tool-head">
+                  <div class="tool-title">
+                    ${busy ? '<span class="spinner"></span>' : '<span class="status-dot complete"></span>'}
+                    <span>${escapeHtml(message.title)}</span>
+                  </div>
+                  <button class="icon-button" type="button" data-tool-toggle="${index}" aria-label="Toggle tool">
+                    <svg class="glyph" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
+                  </button>
+                </div>
+                <div class="tool-output">${escapeHtml(message.output || "Running...")}</div>
+              </div>
+            </div>
+          </div>
+        `
+      }
+
+      function renderApproval(message, index) {
+        const resolved = message.decision !== null
+        return `
+          <div class="decision-card">
+            <div class="decision-head">
+              <div class="decision-title">
+                <span class="status-dot ${resolved ? "complete" : "waiting"}"></span>
+                <span>${escapeHtml(message.title)}</span>
+              </div>
+              <span class="pill">${resolved ? escapeHtml(message.decision) : "approval"}</span>
+            </div>
+            <div class="decision-body">
+              <p>${escapeHtml(message.body)}</p>
+              <div class="tool-output">${escapeHtml(message.command || "")}</div>
+              ${
+                resolved
+                  ? ""
+                  : `<div class="decision-actions">
+                      <button class="primary-button" type="button" data-approval="${index}" data-decision="allow">Allow</button>
+                      <button class="danger-button" type="button" data-approval="${index}" data-decision="deny">Deny</button>
+                    </div>`
+              }
+            </div>
+          </div>
+        `
+      }
+
+      function renderQuestion(message, index) {
+        return `
+          <div class="decision-card">
+            <div class="decision-head">
+              <div class="decision-title">
+                <span class="status-dot ${message.answer ? "complete" : "waiting"}"></span>
+                <span>${escapeHtml(message.title)}</span>
+              </div>
+              <span class="pill">${message.answer ? "answered" : "question"}</span>
+            </div>
+            <div class="decision-body">
+              <p>${escapeHtml(message.body)}</p>
+              ${
+                message.answer
+                  ? `<p><strong>${escapeHtml(message.answer)}</strong></p>`
+                  : `<div class="decision-actions">
+                      ${message.options
+                        .map(
+                          (option) =>
+                            `<button class="small-button" type="button" data-question="${index}" data-answer="${escapeHtml(option)}">${escapeHtml(option)}</button>`
+                        )
+                        .join("")}
+                    </div>`
+              }
+            </div>
+          </div>
+        `
+      }
+
+      function renderPlan(message, index) {
+        return `
+          <div class="plan-card">
+            <div class="plan-head">
+              <div class="plan-title">
+                <span class="status-dot ${message.decided ? "complete" : "waiting"}"></span>
+                <span>${escapeHtml(message.title)}</span>
+              </div>
+              <span class="pill">${message.decided ? "accepted" : "review"}</span>
+            </div>
+            <div class="plan-body">
+              <p>${escapeHtml(message.body)}</p>
+              <ul class="plan-list">
+                ${message.steps
+                  .map((step, stepIndex) => `<li><span class="step-state ${stepIndex === 0 ? "done" : stepIndex === 1 ? "current" : ""}">${stepIndex + 1}</span><span>${escapeHtml(step)}</span></li>`)
+                  .join("")}
+              </ul>
+              ${
+                message.decided
+                  ? ""
+                  : `<div class="plan-actions">
+                      <button class="primary-button" type="button" data-plan="${index}" data-decision="accept">Accept plan</button>
+                      <button class="small-button" type="button" data-plan="${index}" data-decision="revise">Request edits</button>
+                    </div>`
+              }
+            </div>
+          </div>
+        `
+      }
+
+      function renderDetails() {
+        const current = task()
+        const body = el("detailsBody")
+        if (state.detailsTab === "activity") {
+          body.innerHTML = `
+            <div class="details-menu">
+              <div class="details-menu-row">
+                <svg class="glyph" viewBox="0 0 24 24"><path d="M5 5h14v14H5z" /><path d="M9 9h6M9 13h6" /></svg>
+                <span>变更</span>
+                <span><span class="details-positive">+4,806</span> <span class="details-negative">-0</span></span>
+              </div>
+              <div class="details-menu-row">
+                <svg class="glyph" viewBox="0 0 24 24"><path d="M4 6h16v12H4z" /><path d="M8 18v2h8v-2" /></svg>
+                <span>本地</span>
+                <svg class="glyph" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
+              </div>
+              <div class="details-menu-row">
+                <svg class="glyph" viewBox="0 0 24 24"><path d="M6 3v18" /><path d="M18 3v6a3 3 0 0 1-3 3H6" /><path d="M18 15a3 3 0 0 0-3-3" /></svg>
+                <span>master</span>
+                <svg class="glyph" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
+              </div>
+              <div class="details-menu-row">
+                <svg class="glyph" viewBox="0 0 24 24"><path d="M4 12h16" /><path d="M8 8l-4 4 4 4" /><path d="M16 8l4 4-4 4" /></svg>
+                <span>提交或推送</span>
+                <span></span>
+              </div>
+              <div class="details-menu-row details-muted">
+                <svg class="glyph" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z" /><path d="M12 8v4m0 4h.01" /></svg>
+                <span>无法获取拉取请求状态</span>
+                <span></span>
+              </div>
+              <div class="details-menu-row">
+                <svg class="glyph" viewBox="0 0 24 24"><path d="M6 3v18" /><path d="M18 3v6a3 3 0 0 1-3 3H6" /><path d="M18 15a3 3 0 0 0-3-3" /></svg>
+                <span>比较分支</span>
+                <span>↗</span>
+              </div>
+              <div class="details-divider"></div>
+              <div class="section-title"><span>计划</span></div>
+              <div class="details-menu-row">
+                <svg class="glyph" viewBox="0 0 24 24"><path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2" /></svg>
+                <span>${escapeHtml(current.plan[0]?.text || "Codex 风格 Electron GUI 实现计划")}</span>
+                <span></span>
+              </div>
+              <div class="details-divider"></div>
+              <div class="section-title"><span>来源</span><button class="icon-button" type="button">+</button></div>
+              ${[
+                "截屏2026-08-16 13.09.36.png",
+                "截屏2026-08-16 13.09.17.png",
+                "截屏2026-08-16 13.09.08.png"
+              ]
+                .map(
+                  (source) => `
+                    <div class="details-source-row">
+                      <svg class="glyph" viewBox="0 0 24 24"><path d="M6 3h12v18H6z" /><path d="M9 8h6M9 12h6M9 16h4" /></svg>
+                      <span>${escapeHtml(source)}</span>
+                    </div>
+                  `
+                )
+                .join("")}
+              <div class="details-source-row">
+                <svg class="glyph" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1" /><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1" /></svg>
+                <span>查看全部</span>
+              </div>
+            </div>
+          `
+        }
+        if (state.detailsTab === "files") {
+          body.innerHTML = `
+            <div class="section">
+              <div class="section-title">Changed Files</div>
+              ${current.files.length ? current.files.map(renderFileRow).join("") : '<div class="timeline-meta">No file changes</div>'}
+            </div>
+            ${current.files.length ? renderDiff() : ""}
+          `
+        }
+        if (state.detailsTab === "review") {
+          body.innerHTML = `
+            <div class="section">
+              <div class="section-title">Review Summary</div>
+              <div class="decision-card" style="margin: 0;">
+                <div class="decision-head">
+                  <div class="decision-title"><span class="status-dot waiting"></span><span>Pending review</span></div>
+                  <span class="pill">3 files</span>
+                </div>
+                <div class="decision-body">
+                  <p>Carrier boundary looks coherent. The main risk is duplicating Host connection routing while adding Electron IPC.</p>
+                  <div class="inline-actions">
+                    <button class="small-button" type="button" data-review-action="stage">Stage all</button>
+                    <button class="small-button" type="button" data-review-action="comment">Add inline comment</button>
+                    <button class="danger-button" type="button" data-review-action="revert">Revert hunk</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            ${renderDiff()}
+          `
+        }
+        if (state.detailsTab === "settings") {
+          body.innerHTML = `
+            <div class="section">
+              <div class="section-title">Task Settings</div>
+              <div class="kv"><div class="kv-label">Sandbox</div><div class="kv-value">workspace-write</div></div>
+              <div class="kv"><div class="kv-label">Network</div><div class="kv-value">ask before access</div></div>
+              <div class="kv"><div class="kv-label">Reasoning</div><div class="kv-value">high</div></div>
+              <div class="kv"><div class="kv-label">Surface</div><div class="kv-value">desktop prototype</div></div>
+            </div>
+          `
+        }
+      }
+
+      function renderFileRow(file) {
+        return `
+          <button class="file-row ${state.selectedFile === file.path ? "active" : ""}" type="button" data-file="${escapeHtml(file.path)}">
+            <span>
+              <span class="file-path">${escapeHtml(file.path)}</span>
+              <span class="task-meta">${escapeHtml(file.status)}</span>
+            </span>
+            <span class="file-stat">+${file.add} -${file.del}</span>
+          </button>
+        `
+      }
+
+      function renderDiff() {
+        const file = task().files.find((item) => item.path === state.selectedFile) || task().files[0]
+        const fileName = file ? file.path : "packages/client/connection/src/electron-client.ts"
+        return `
+          <div class="section">
+            <div class="section-title">
+              <span>${escapeHtml(fileName)}</span>
+              <button class="small-button" type="button" data-review-action="open-file">Open</button>
+            </div>
+            <div class="diff-view">
+              <div class="diff-line remove"><span>-</span><span>class WebApiClient extends AbstractApiClient {</span></div>
+              <div class="diff-line add"><span>+</span><span>class ElectronApiClient extends AbstractApiClient {</span></div>
+              <div class="diff-line add"><span>+</span><span>  protected doFetch(url, init) { return window.dsh.ipcFetch(url, init) }</span></div>
+              <div class="diff-line"><span> </span><span>  openMux(handler) { return this.ipcStream("events.mux", handler) }</span></div>
+              <div class="diff-line"><span> </span><span>}</span></div>
+            </div>
+          </div>
+        `
+      }
+
+      function renderModes() {
+        document.querySelectorAll("[data-mode]").forEach((button) => {
+          button.classList.toggle("active", button.dataset.mode === task().mode)
+        })
+      }
+
+      function sendPrompt(text) {
+        const current = task()
+        const trimmed = text.trim()
+        if (!trimmed) return
+        clearInterval(state.streamingTimer)
+        state.screen = "thread"
+        document.body.classList.remove("details-collapsed")
+        current.status = "running"
+        current.unread = 0
+        current.updated = "just now"
+        current.messages.push({
+          role: "user",
+          author: "You",
+          time: formatTime(),
+          text: trimmed
+        })
+        const assistant = {
+          role: "assistant",
+          author: "DSH",
+          time: formatTime(),
+          text: "",
+          streaming: true
+        }
+        current.messages.push({ type: "event", text: "Thinking through session state and workspace context", spin: true })
+        current.messages.push(assistant)
+        render()
+        const chunks = [
+          "我会把这次输入当作新的 turn 处理：先读取当前任务状态，再决定是否需要工具或审批。\n\n",
+          "产品交互上，这里模拟的是 Codex 桌面里的连续工作流：用户消息进入队列，agent 开始运行，工具调用以内联卡片进入 transcript，",
+          "需要人类决策时 composer 被审批或问题接管。\n\n",
+          "下一步我会生成一个 Review 摘要，并在右侧详情栏同步展示变更文件。"
+        ]
+        let index = 0
+        state.streamingTimer = setInterval(() => {
+          assistant.text += chunks[index] || ""
+          index += 1
+          if (index === 2) {
+            current.messages.push({
+              type: "tool",
+              title: "Inspect workspace",
+              status: "running",
+              output: "$ rg --files packages/client apps/web | sed -n '1,40p'"
+            })
+          }
+          if (index >= chunks.length) {
+            clearInterval(state.streamingTimer)
+            assistant.streaming = false
+            const lastTool = current.messages.findLast((message) => message.type === "tool")
+            if (lastTool) {
+              lastTool.status = "complete"
+              lastTool.output += "\npackages/client/connection/src/client/web-api-client.ts\napps/web/src/main.ts\napps/web/prototypes/codex-style-client.html"
+            }
+            current.status = "complete"
+            current.events.unshift({ title: "Turn completed", meta: "Assistant response and tool card committed", active: false })
+          }
+          render()
+        }, 520)
+      }
+
+      function formatTime() {
+        return now.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })
+      }
+
+      function createTask() {
+        const id = `task-${Math.random().toString(16).slice(2, 7)}`
+        state.tasks.unshift({
+          id,
+          title: "Untitled local task",
+          project: "deepseek-harness",
+          branch: "codex/new-task",
+          status: "running",
+          mode: "local",
+          model: "deepseek-reasoner",
+          updated: "just now",
+          unread: 0,
+          approval: "workspace-write",
+          plan: [
+            { text: "Clarify objective", status: "current" },
+            { text: "Inspect repository", status: "todo" },
+            { text: "Implement and verify", status: "todo" }
+          ],
+          files: [],
+          events: [{ title: "Task created", meta: "Local workspace selected", active: true }],
+          messages: [
+            {
+              role: "assistant",
+              author: "DSH",
+              time: formatTime(),
+              text: "新任务已创建。"
+            }
+          ]
+        })
+        state.selectedTaskId = id
+        state.screen = "thread"
+        showToast("Task created")
+        render()
+      }
+
+      function setScreen(screen) {
+        state.screen = screen
+        document.body.classList.toggle("details-collapsed", screen !== "thread")
+        if (screen === "thread") document.body.classList.remove("details-collapsed")
+        render()
+      }
+
+      function insertApproval() {
+        const current = task()
+        current.status = "waiting"
+        current.messages.push({
+          type: "approval",
+          title: "Run command",
+          body: "该命令会启动本地浏览器并读取构建产物。",
+          command: "pnpm --filter @deepseek-ai/dsh-web-frontend exec playwright test",
+          decision: null
+        })
+        current.events.unshift({ title: "Approval requested", meta: "Waiting for user decision", active: true })
+        showToast("Approval requested")
+        render()
+      }
+
+      function insertQuestion() {
+        const current = task()
+        current.status = "waiting"
+        current.messages.push({
+          type: "question",
+          title: "Choose implementation target",
+          body: "这个交互应该优先落在哪个载体里？",
+          options: ["Electron first", "Web first", "Shared runtime"],
+          answer: null
+        })
+        showToast("Question added")
+        render()
+      }
+
+      function insertPlan() {
+        task().messages.push({
+          type: "plan",
+          title: "Plan review",
+          body: "建议先抽象 transport，再迁移桌面 shell，最后补齐视觉验收。",
+          steps: ["Add IPC carrier", "Reuse client plugin roster", "Create desktop smoke tests"],
+          decided: false
+        })
+        showToast("Plan added")
+        render()
+      }
+
+      function switchDetails(tab) {
+        state.detailsTab = tab
+        document.querySelectorAll(".details-tab").forEach((button) => {
+          button.classList.toggle("active", button.dataset.tab === tab)
+        })
+        document.body.classList.remove("details-collapsed")
+        renderDetails()
+      }
+
+      function toggleDetails() {
+        document.body.classList.toggle("details-collapsed")
+      }
+
+      function toggleTheme() {
+        const dark = !document.body.classList.contains("dark")
+        setTheme(dark)
+        showToast(dark ? "Dark theme" : "Light theme")
+      }
+
+      function setTheme(dark) {
+        document.body.classList.toggle("dark", dark)
+        document.documentElement.classList.toggle("electron-dark", dark)
+        document.documentElement.classList.toggle("electron-light", !dark)
+        document.documentElement.dataset.dreamShell = dark ? "dark" : "light"
+        el("themeSwitch").classList.toggle("on", dark)
+      }
+
+      function toggleDreamSkinPreview() {
+        const root = document.documentElement
+        const active = root.dataset.dreamSkin !== "active"
+        if (active) {
+          root.dataset.dreamSkin = "active"
+          root.dataset.dreamArtSafe = "left"
+          root.dataset.dreamTaskMode = "ambient"
+          root.dataset.dreamArtReady = "true"
+          root.style.setProperty("--dream-skin-art", "radial-gradient(circle at 78% 24%, rgb(226 85 99 / .34), transparent 30%), linear-gradient(135deg, rgb(255 247 248), rgb(233 237 239) 46%, rgb(210 226 242))")
+          root.style.setProperty("--ds-theme-surface-radius", "14px")
+          root.style.setProperty("--ds-theme-image-task-intensity", "0.34")
+        } else {
+          root.removeAttribute("data-dream-skin")
+          root.removeAttribute("data-dream-art-safe")
+          root.removeAttribute("data-dream-task-mode")
+          root.removeAttribute("data-dream-art-ready")
+          root.style.removeProperty("--dream-skin-art")
+          root.style.removeProperty("--ds-theme-surface-radius")
+          root.style.removeProperty("--ds-theme-image-task-intensity")
+        }
+        showToast(active ? "Dream Skin preview on" : "Dream Skin preview off")
+      }
+
+      function showToast(text) {
+        const toast = el("toast")
+        toast.textContent = text
+        toast.classList.add("show")
+        clearTimeout(showToast.timer)
+        showToast.timer = setTimeout(() => toast.classList.remove("show"), 1800)
+      }
+
+      function openPalette() {
+        el("palette").classList.add("open")
+        el("palette").setAttribute("aria-hidden", "false")
+        el("paletteInput").value = ""
+        renderCommands()
+        setTimeout(() => el("paletteInput").focus(), 0)
+      }
+
+      function closePalette() {
+        el("palette").classList.remove("open")
+        el("palette").setAttribute("aria-hidden", "true")
+      }
+
+      function openAccountMenu() {
+        el("accountMenu").classList.add("open")
+        el("accountMenu").setAttribute("aria-hidden", "false")
+        el("accountTrigger").setAttribute("aria-expanded", "true")
+      }
+
+      function closeAccountMenu() {
+        el("accountMenu").classList.remove("open")
+        el("accountMenu").setAttribute("aria-hidden", "true")
+        el("accountTrigger").setAttribute("aria-expanded", "false")
+      }
+
+      function toggleAccountMenu() {
+        if (el("accountMenu").classList.contains("open")) {
+          closeAccountMenu()
+        } else {
+          openAccountMenu()
+        }
+      }
+
+      function openSettingsView(page = state.settingsPage || "general") {
+        closeAccountMenu()
+        state.settingsPage = page
+        renderSettingsContent()
+        el("settingsView").classList.add("open")
+        el("settingsView").setAttribute("aria-hidden", "false")
+      }
+
+      function closeSettingsView() {
+        state.settingsPluginMenuOpen = false
+        state.settingsMarketOpen = false
+        el("settingsView").classList.remove("open")
+        el("settingsView").setAttribute("aria-hidden", "true")
+      }
+
+      const settingsPageByLabel = {
+        常规: "general",
+        个人资料: "profile",
+        外观: "appearance",
+        语音: "voice",
+        配置: "config",
+        个性化: "personalization",
+        Pets: "pets",
+        键盘快捷键: "keyboard",
+        使用情况和计费: "usage",
+        账户: "account",
+        智能快照: "snapshots",
+        插件: "plugins",
+        浏览器: "browser",
+        电脑操控: "computer-control",
+        钩子: "hooks",
+        连接: "connections",
+        Git: "git",
+        环境: "environment",
+        工作树: "worktrees",
+        已归档的聊天: "archived"
+      }
+
+      const settingsLabelByPage = Object.fromEntries(
+        Object.entries(settingsPageByLabel).map(([label, page]) => [page, label])
+      )
+
+      const chevronIcon =
+        '<svg class="glyph" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>'
+      const plusIcon =
+        '<svg class="glyph" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>'
+
+      function settingsSwitch(on) {
+        return `<span class="switch ${on ? "on" : ""}" role="switch" aria-checked="${on ? "true" : "false"}"></span>`
+      }
+
+      function settingsPill(label) {
+        return `<button class="settings-select-pill" type="button">${escapeHtml(label)} ${chevronIcon}</button>`
+      }
+
+      function settingsAction(label, extraClass = "") {
+        return `<button class="settings-action-pill ${extraClass}" type="button">${escapeHtml(label)}</button>`
+      }
+
+      function settingsSegment(items, activeIndex = 0) {
+        return `<span class="settings-segment">${items
+          .map((item, index) => `<span class="${index === activeIndex ? "active" : ""}">${escapeHtml(item)}</span>`)
+          .join("")}</span>`
+      }
+
+      function settingsRow(title, copy = "", control = "", icon = "") {
+        return `
+          <div class="setting-row">
+            <div class="settings-row-main">
+              ${icon ? `<span class="settings-row-icon">${icon}</span>` : ""}
+              <div>
+                <div class="setting-title">${escapeHtml(title)}</div>
+                ${copy ? `<div class="setting-copy">${copy}</div>` : ""}
+              </div>
+            </div>
+            ${control || "<span></span>"}
+          </div>
+        `
+      }
+
+      function settingsCard(rows) {
+        return `<div class="settings-card">${rows.join("")}</div>`
+      }
+
+      function settingsSection(title, content) {
+        return `
+          <section class="settings-section">
+            <h3>${escapeHtml(title)}</h3>
+            ${content}
+          </section>
+        `
+      }
+
+      function settingsHead(title, copy = "", actions = "") {
+        return `
+          <div class="settings-page-head">
+            <div class="settings-title-stack">
+              <h2>${escapeHtml(title)}</h2>
+              ${copy ? `<div class="settings-page-copy">${copy}</div>` : ""}
+            </div>
+            ${actions ? `<div class="settings-top-actions">${actions}</div>` : ""}
+          </div>
+        `
+      }
+
+      function renderSettingsContent() {
+        const target = el("settingsContent")
+        if (!target) return
+        const renderers = {
+          general: renderGeneralSettings,
+          profile: () => renderPlaceholderSettings("个人资料", "账户名称、头像和公开资料会在这里管理。"),
+          appearance: renderAppearanceSettings,
+          voice: renderVoiceSettings,
+          config: renderConfigSettings,
+          personalization: renderPersonalizationSettings,
+          pets: () => renderPlaceholderSettings("Pets", "显示宠物、选择外观和管理桌面陪伴状态。"),
+          keyboard: () => renderPlaceholderSettings("键盘快捷键", "常用命令、语音、听写和导航快捷键会在这里集中配置。"),
+          usage: renderUsageSettings,
+          account: () => renderPlaceholderSettings("账户", "账户安全、订阅入口和登录设备会跳转到网页账户中心。"),
+          snapshots: () => renderPlaceholderSettings("智能快照", "智能快照用于保存应用和浏览器上下文，供后续任务复用。"),
+          plugins: renderPluginSettings,
+          browser: renderBrowserSettings,
+          "computer-control": renderComputerControlSettings,
+          hooks: renderHooksSettings,
+          connections: renderConnectionSettings,
+          git: renderGitSettings,
+          environment: renderEnvironmentSettings,
+          worktrees: () => renderPlaceholderSettings("工作树", "在这里管理每个任务的工作树、隔离目录和清理策略。"),
+          archived: renderArchivedSettings
+        }
+        target.innerHTML = (renderers[state.settingsPage] || renderers.general)()
+        updateSettingsNav()
+      }
+
+      function updateSettingsNav() {
+        document.querySelectorAll("#settingsView .settings-nav-item").forEach((button) => {
+          const label = button.querySelector("span")?.textContent?.trim() || ""
+          button.classList.toggle("active", settingsPageByLabel[label] === state.settingsPage)
+        })
+      }
+
+      function setSettingsPage(page) {
+        state.settingsPage = page
+        state.settingsPluginMenuOpen = false
+        state.settingsMarketOpen = false
+        renderSettingsContent()
+      }
+
+      function renderGeneralSettings() {
+        return `
+          ${settingsHead("常规")}
+          ${settingsSection(
+            "权限",
+            settingsCard([
+              settingsRow(
+                "默认权限",
+                "默认情况下，ChatGPT 可以读取和编辑其工作空间中的文件。需要时，它可以请求额外访问权限",
+                settingsSwitch(true)
+              ),
+              settingsRow(
+                "自动审核",
+                "ChatGPT 可以读取和编辑其工作空间中的文件。ChatGPT 会自动审查额外访问权限请求。",
+                settingsSwitch(true)
+              ),
+              settingsRow(
+                "完全访问权限",
+                "当 ChatGPT 以完整访问权限运行时，它无需你的批准即可编辑电脑上的任何文件，并运行可访问网络的命令。",
+                settingsSwitch(true)
+              )
+            ])
+          )}
+          ${settingsSection(
+            "常规",
+            settingsCard([
+              settingsRow("默认文件打开目标", "默认打开文件和文件夹的位置", settingsPill("Cursor")),
+              settingsRow("语言", "应用 UI 语言", settingsPill("自动检测")),
+              settingsRow("在菜单栏中显示", "关闭主窗口后，仍在 macOS 菜单栏中保留 ChatGPT", settingsSwitch(true)),
+              settingsRow("底部面板", "在应用标题栏中显示底部面板控件", settingsSwitch(true)),
+              settingsRow("默认终端位置", "选择终端快捷键和环境操作在何处打开终端标签页", settingsSegment(["底部", "右侧"])),
+              settingsRow("运行时防止系统休眠", "在 ChatGPT 运行任务时，让电脑保持唤醒状态", settingsSwitch(false)),
+              settingsRow("速度", "选择 ChatGPT 在聊天、子智能体和压缩中的运行速度", settingsPill("标准")),
+              settingsRow("建议提示", "搜索项目文件和已连接应用，建议下一步操作", settingsSwitch(false)),
+              settingsRow("从其他 AI 应用导入工作内容", "导入您的设置、项目和最近聊天记录", settingsAction("导入")),
+              settingsRow("打开源许可证", "捆绑依赖项的第三方声明", settingsAction("查看")),
+              settingsRow("Plugins", "Allow ChatGPT to use installed plugins", settingsSwitch(true))
+            ])
+          )}
+        `
+      }
+
+      function renderAppearanceSettings() {
+        const themeRows = (mode) =>
+          settingsCard([
+            settingsRow("强调色", "", '<span class="settings-color-pill blue">#339CFF</span>'),
+            settingsRow("背景", "", `<span class="settings-color-pill ${mode === "dark" ? "dark" : ""}">${mode === "dark" ? "#181818" : "#FFFFFF"}</span>`),
+            settingsRow("前景", "", `<span class="settings-color-pill ${mode === "light" ? "dark" : ""}">${mode === "light" ? "#1A1C1F" : "#FFFFFF"}</span>`),
+            settingsRow("UI 字体", "", '<span class="settings-color-pill">-apple-system, Blink</span>'),
+            settingsRow("代码字体", "", '<span class="settings-color-pill">ui-monospace, SFMono</span>'),
+            settingsRow("半透明侧边栏", "", settingsSwitch(true)),
+            settingsRow(
+              "对比度",
+              "",
+              `<span class="settings-range"><span class="settings-range-track" style="--range:${mode === "dark" ? "60%" : "45%"}"></span><span>${mode === "dark" ? "60" : "45"}</span></span>`
+            )
+          ])
+        return `
+          ${settingsHead("外观")}
+          ${settingsSection(
+            "主题",
+            `
+              <div class="theme-grid">
+                ${["系统", "浅色", "深色"]
+                  .map(
+                    (label, index) => `
+                      <button class="theme-card ${index === 0 ? "active" : ""}" type="button">
+                        <span class="theme-preview ${index === 0 ? "system" : index === 1 ? "light" : "dark"}"></span>
+                        <span>${label}</span>
+                      </button>
+                    `
+                  )
+                  .join("")}
+              </div>
+              ${themeRows("light")}
+            `
+          )}
+          ${settingsSection("深色主题", themeRows("dark"))}
+          ${settingsSection(
+            "偏好设置",
+            settingsCard([
+              settingsRow("使用指针光标", "悬停交互元素时切换为指针光标", settingsSwitch(false)),
+              settingsRow(
+                "Dock 图标",
+                "选择应用在 Dock 中使用的图标",
+                '<span class="dock-options"><span class="dock-option">◎</span><span class="dock-option active">Aa</span></span>'
+              ),
+              settingsRow("减少动态效果", "减少动画效果或匹配系统设置", settingsSegment(["系统", "开启", "关闭"])),
+              settingsRow("UI 字号", "调整 ChatGPT 界面使用的基准字号", '<span class="settings-color-pill">14 px</span>'),
+              settingsRow("代码字体大小", "调整聊天和差异视图中代码使用的基础字号", '<span class="settings-color-pill">12 px</span>'),
+              settingsRow("差异标记", "使用颜色或 +/- 标记显示更改", settingsSegment(["颜色", "+/-"])),
+              settingsRow("字体平滑", "使用 macOS 原生字体抗锯齿", settingsSwitch(true))
+            ])
+          )}
+        `
+      }
+
+      function renderVoiceSettings() {
+        return `
+          ${settingsHead("语音")}
+          ${settingsSection("常规", settingsCard([settingsRow("麦克风", "用于语音聊天和听写", settingsPill("系统默认"))]))}
+          ${settingsSection(
+            "语音聊天",
+            settingsCard([
+              settingsRow("语音", "选择 Codex 用于新语音聊天的语音", '<span class="settings-select-pill"><span class="nav-dot"></span>Cove</span>'),
+              settingsRow("语音聊天快捷键", "在桌面端任意位置启动语音聊天", '<span class="settings-inline-actions">关闭 <svg class="glyph" viewBox="0 0 24 24"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg></span>'),
+              settingsRow("屏幕上下文", "当你提到屏幕上的内容时，允许 Codex 查看前台应用。Codex 首次需要时，macOS 会请求访问权限。", settingsSwitch(true))
+            ])
+          )}
+          ${settingsSection(
+            "听写",
+            settingsCard([
+              settingsRow("按住听写快捷键", "在桌面任意位置按住，即可在光标处听写", '<span class="settings-inline-actions">关闭 <svg class="glyph" viewBox="0 0 24 24"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg></span>'),
+              settingsRow("切换听写快捷键", "在桌面任意位置按一次开始听写，再按一次停止", '<span class="settings-inline-actions">关闭 <svg class="glyph" viewBox="0 0 24 24"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg></span>'),
+              settingsRow("保持听写栏可见", "听写未录制时显示小型快捷键提醒", settingsSwitch(false))
+            ])
+          )}
+          ${settingsSection(
+            "听写词典",
+            `<div class="settings-card">
+              ${settingsRow("听写词典", "听写应能识别的单词或短语", settingsAction("+ 添加条目"))}
+              <div class="setting-row"><input class="settings-input" value="Jane Doe" aria-label="听写词典示例" /><button class="settings-icon-action danger" type="button">⌫</button></div>
+            </div>`
+          )}
+          ${settingsSection("最近的听写记录", '<div class="settings-card"><div class="setting-row"><div><div class="setting-title">最近的听写记录</div><div class="setting-copy">Your last 20 recordings are stored on this device so you can recover audio or text if something goes wrong</div></div><span></span></div></div>')}
+        `
+      }
+
+      function renderConfigSettings() {
+        return `
+          ${settingsHead("配置", "配置新聊天的权限、网页访问和智能体回复 <a class=\"settings-link\" href=\"#\">了解更多</a>")}
+          ${settingsSection(
+            "智能体默认设置",
+            `
+              <div class="settings-warning"><svg class="glyph" viewBox="0 0 24 24"><path d="M12 8v4m0 4h.01" /><path d="M10 3h4l8 18H2z" /></svg><span>thread/rollback is deprecated and will be removed soon</span></div>
+              <div class="settings-inline-actions" style="justify-content: space-between; margin-bottom: 10px;">
+                ${settingsPill("用户配置")}
+                <a class="settings-link" href="#">打开 config.toml ↗</a>
+              </div>
+              ${settingsCard([
+                settingsRow("批准策略", "选择 ChatGPT 何时请求批准", settingsPill("按请求")),
+                settingsRow("沙盒设置", "选择 ChatGPT 运行命令时可执行的操作范围", settingsPill("只读")),
+                settingsRow("网页搜索", "选择 ChatGPT 访问网络的方式", settingsPill("已经缓存")),
+                settingsRow("输出详细程度", "选择 ChatGPT 回复包含细节的详细程度", settingsPill("模型默认")),
+                settingsRow("推理摘要", "选择 ChatGPT 总结其推理的方式", settingsPill("自动"))
+              ])}
+            `
+          )}
+          ${settingsSection(
+            "模型功能",
+            settingsCard([
+              settingsRow("可用推理强度", "选择在模型控件中显示哪些推理强度级别。可用性因模型而异", settingsPill("已选择 5 个")),
+              settingsRow("模型选择器滑块中的 Ultra", "将 Ultra 显示为滑块最高档选项", settingsSwitch(false))
+            ])
+          )}
+          ${settingsSection(
+            "工作空间依赖项",
+            `${settingsCard([
+              settingsRow("Codex 依赖项", "允许 ChatGPT 安装并提供随附的 Node.js 和 Python 工具", settingsSwitch(true)),
+              settingsRow("诊断 Codex 工作空间中的问题", "检查当前捆绑包并记录诊断日志", settingsAction("诊断")),
+              settingsRow("重置并安装工作空间", "下载新的软件包并安装，然后重新加载工具", settingsAction("重新安装", "danger"))
+            ])}<div class="settings-card-caption">当前版本：26.813.12317</div>`
+          )}
+        `
+      }
+
+      function renderPersonalizationSettings() {
+        return `
+          ${settingsHead("个性化")}
+          ${settingsSection(
+            "自定义指令",
+            `<div class="settings-inline-actions" style="justify-content: space-between; margin-bottom: 8px;"><span class="settings-page-copy">向 ChatGPT 提供适用于此主机上所有聊天的额外说明和上下文。<a class="settings-link" href="#">了解更多</a></span>${settingsAction("保存")}</div>
+            <textarea class="settings-textarea large"># Global Codex Instructions
+
+## Frontend verification cadence
+
+- 日常小改仅对本次修改的文件运行已配置的 Prettier、ESLint 和 Stylelint。
+- 日常小改后不要运行全量 Vue/TypeScript 类型检查或生产构建。
+- 仅在实际提交代码或部署前，统一运行一次项目规定的全量类型检查和生产构建。</textarea>`
+          )}
+          ${settingsSection(
+            "记忆",
+            settingsCard([
+              settingsRow("启用记忆", "从聊天中生成新记忆，并将其带入新聊天", settingsSwitch(false)),
+              settingsRow("Chronicle 研究预览", "通过屏幕上下文增强记忆，让 ChatGPT 帮你处理正在进行的任何工作。", settingsSwitch(false)),
+              settingsRow("允许从工具辅助聊天生成记忆", "从使用过 MCP 工具或网页搜索的聊天生成记忆", settingsSwitch(true)),
+              settingsRow("重置记忆", "删除所有 ChatGPT 记忆", settingsAction("重置", "danger"))
+            ])
+          )}
+          <div class="settings-warning"><svg class="glyph" viewBox="0 0 24 24"><path d="M12 8v4m0 4h.01" /><path d="M10 3h4l8 18H2z" /></svg><span>并非所有模型都支持个性设置。可在自定义指令中调整 Codex 的语气。</span></div>
+          ${settingsCard([settingsRow("个性", "选择 ChatGPT 回复的默认语气", settingsPill("亲和"))])}
+        `
+      }
+
+      function renderUsageSettings() {
+        return `
+          ${settingsHead("使用情况和计费", "如需查看发票、更改付款方式或进行其他操作，请前往网页版<a class=\"settings-link\" href=\"#\">设置</a>")}
+          ${settingsSection("当前套餐", settingsCard([settingsRow("Pro 套餐", "$200/月", settingsAction("查看套餐"))]))}
+          ${settingsSection(
+            "点数余额",
+            settingsCard([settingsRow("US$0", "当前余额", '<span class="settings-inline-actions"><span class="settings-offer-pill">购买额度最高可省 30%</span><button class="settings-action-pill" type="button">购买点数</button></span>')])
+          )}
+          ${settingsSection(
+            "通用使用限额",
+            settingsCard([settingsRow("每周使用限制", "重置时间：8月20日", '<span class="settings-progress-row"><span class="settings-progress"><span style="width:72%"></span></span><span class="setting-copy">剩余 72%</span></span>')])
+          )}
+          ${settingsSection(
+            "GPT-5.3-Codex-Spark 使用限额",
+            settingsCard([settingsRow("每周使用限制", "重置时间：8月23日", '<span class="settings-progress-row"><span class="settings-progress"><span style="width:100%"></span></span><span class="setting-copy">剩余 100%</span></span>')])
+          )}
+          ${settingsSection("使用限制重置", '<div class="settings-empty-card">无可用重置次数</div>')}
+          ${settingsSection("取消套餐", '<div class="settings-page-copy">你的订阅通过你的 Apple 账户管理。你需要<a class="settings-link" href="#">通过 iOS 取消订阅</a></div>')}
+        `
+      }
+
+      function renderPluginSettings() {
+        const plugins = [
+          ["GitHub", "Triage PRs, issues, CI, and publish flows", "GH", "check"],
+          ["Figma", "Design-to-code workflows powered by the Figma integration", "FG", "check"],
+          ["Plugin Management", "Discover and manage plugins", "PM", "check"],
+          ["Default templates", "Default templates for documents, spreadsheets, and presentations", "DT", "check"],
+          ["Documents", "Create and edit document artifacts", "DOC", "switch"],
+          ["PDF", "Read, create, and verify PDF files", "PDF", "switch"],
+          ["Spreadsheets", "Create and edit spreadsheet files", "SHT", "switch"],
+          ["Presentations", "Create and edit presentations", "SLD", "switch"],
+          ["Template Creator", "Create or update reusable templates from reference content", "TC", "switch"],
+          ["Sites", "Build and deploy websites with Sites", "ST", "switch"],
+          ["Computer Use", "Control Mac apps from ChatGPT", "CU", "switch"],
+          ["Visualize", "Turn ideas and data into interactive visuals", "VZ", "switch"]
+        ]
+        return `
+          ${settingsHead(
+            "插件",
+            "管理插件、技能和 MCP",
+            `<button class="settings-action-pill" type="button">Browse directory</button>
+            <span class="settings-menu-wrap">
+              <button class="settings-action-pill" type="button" data-settings-action="toggle-plugin-menu">Add ${chevronIcon}</button>
+              <span class="settings-add-menu ${state.settingsPluginMenuOpen ? "open" : ""}">
+                <button type="button" data-settings-action="toast"><span>@</span><span>创建插件</span></button>
+                <button type="button" data-settings-action="open-plugin-market"><span>＋</span><span>添加插件市场</span></button>
+                <button type="button" data-settings-action="toast"><span>⌁</span><span>Add MCP server</span></button>
+                <button type="button" data-settings-action="toast"><span>◎</span><span>录制技能</span></button>
+              </span>
+            </span>`
+          )}
+          <div class="settings-toolbar">
+            <span class="settings-tabs"><button class="active" type="button">插件 12</button><button type="button">应用 7</button><button type="button">MCP 4</button><button type="button">技能 10</button></span>
+            <label class="settings-search">
+              <svg class="glyph" viewBox="0 0 24 24"><path d="m21 21-4.3-4.3M10.8 18a7.2 7.2 0 1 1 0-14.4 7.2 7.2 0 0 1 0 14.4z" /></svg>
+              <input placeholder="搜索插件" />
+            </label>
+          </div>
+          <div class="settings-plugin-list">
+            ${plugins
+              .map(
+                ([title, copy, icon, mode]) => `
+                  <div class="settings-plugin-row">
+                    <div class="settings-row-main">
+                      <span class="settings-row-icon">${escapeHtml(icon)}</span>
+                      <div><div class="setting-title">${escapeHtml(title)}</div><div class="setting-copy">${escapeHtml(copy)}</div></div>
+                    </div>
+                    ${mode === "check" ? "<span class=\"setting-copy\">✓</span>" : settingsSwitch(true)}
+                  </div>
+                `
+              )
+              .join("")}
+          </div>
+          <div class="settings-market-backdrop ${state.settingsMarketOpen ? "open" : ""}">
+            <div class="settings-market-panel" role="dialog" aria-modal="true" aria-label="添加插件市场">
+              <div class="settings-market-head">
+                <div>
+                  <h3 style="margin:0 0 4px;">添加插件市场</h3>
+                  <div class="settings-modal-muted">从 GitHub 仓库、Git URL 或本地文件夹添加。<a class="settings-link" href="#">了解更多</a></div>
+                </div>
+                <button class="icon-button" type="button" data-settings-action="close-plugin-market">×</button>
+              </div>
+              <div class="settings-market-body">
+                <div class="settings-field"><label>来源</label><input value="" placeholder="openai/plugins 或 git@github.com:org/repo.git" /></div>
+                <div class="settings-field"><label>Git 引用</label><input value="" placeholder="主分支" /></div>
+                <div class="settings-field"><label>稀疏路径</label><textarea placeholder="plugins/codex"></textarea></div>
+              </div>
+              <div class="settings-market-foot">
+                <button class="settings-action-pill" type="button" data-settings-action="close-plugin-market">取消</button>
+                <button class="settings-action-pill" type="button" disabled>添加市场</button>
+              </div>
+            </div>
+          </div>
+        `
+      }
+
+      function renderBrowserSettings() {
+        return `
+          ${settingsHead("浏览器", "管理内置浏览器。可在<a class=\"settings-link\" href=\"#\">计算机使用设置</a>中设置浏览器扩展程序")}
+          ${settingsSection("浏览器", settingsCard([settingsRow("浏览器", "让 ChatGPT 控制内置浏览器", settingsSwitch(true), "⌁")]))}
+          ${settingsSection(
+            "常规",
+            settingsCard([
+              settingsRow("网页 URL 和链接打开目标", "链接默认打开位置", settingsPill("默认浏览器")),
+              settingsRow("本地 URL 打开目标位置", "本地开发站点默认打开位置", settingsPill("ChatGPT")),
+              settingsRow("浏览数据", "清除应用内浏览器中的浏览历史记录、网站数据、缓存和下载历史记录", settingsAction("清除浏览数据")),
+              settingsRow("浏览历史", "查看和管理在内置浏览器中访问过的页面", settingsAction("管理")),
+              settingsRow("批注截图", "截图可帮助 ChatGPT 更好地理解和处理评论，但会增加套餐用量", settingsPill("始终包含"))
+            ])
+          )}
+          ${settingsSection(
+            "自动填充和密码",
+            settingsCard([
+              settingsRow("密码管理器", "添加、删除和编辑已保存的密码", settingsAction("管理")),
+              settingsRow("联系信息", "添加、删除和编辑已保存的地址、电话号码和电子邮箱地址", settingsAction("管理"))
+            ])
+          )}
+          ${settingsSection(
+            "下载",
+            settingsCard([
+              settingsRow("位置", "系统下载文件夹", settingsAction("更改")),
+              settingsRow("下载前询问保存位置", "对在内置浏览器中发起的下载显示保存对话框", settingsSwitch(false)),
+              settingsRow("下载历史记录", "查看和管理从内置浏览器下载的文件", settingsAction("管理"))
+            ])
+          )}
+        `
+      }
+
+      function renderComputerControlSettings() {
+        return `
+          ${settingsHead("电脑操控", "管理 ChatGPT 如何使用你电脑上的其他应用程序")}
+          ${settingsSection(
+            "控制",
+            settingsCard([
+              settingsRow("任意应用", "允许 ChatGPT 控制您电脑上的应用", settingsSwitch(true), "CU"),
+              settingsRow("Google Chrome", '<span class="settings-danger">●</span> 未安装浏览器扩展程序', settingsAction("安装"), "CH"),
+              settingsRow("Microsoft Excel", "允许 ChatGPT 使用 Microsoft Excel 加载项以获得更多控制权限", settingsSwitch(true), "XL")
+            ]) + settingsCard([settingsRow("锁屏操作", "允许 ChatGPT 在 Mac 锁定时使用此 Mac。<a class=\"settings-link\" href=\"#\">了解更多</a>", settingsSwitch(true), "🔒")])
+          )}
+          ${settingsSection("画中画", settingsCard([settingsRow("始终隐藏画中画", "防止 ChatGPT 以画中画显示计算机使用活动", settingsSwitch(false))]))}
+          ${settingsSection("始终允许的应用", '<div class="settings-card"><div class="setting-row"><div class="setting-copy">暂无</div><span></span></div></div>')}
+        `
+      }
+
+      function renderHooksSettings() {
+        return `
+          ${settingsHead("钩子", "通过配置和已启用的插件管理生命周期钩子。<a class=\"settings-link\" href=\"#\">了解更多</a>", '<button class="icon-button" type="button">↻</button>')}
+          <div class="settings-card">
+            <div class="setting-row">
+              <div><div class="setting-title">未找到钩子</div><div class="setting-copy">已配置的钩子将显示在此处</div></div>
+              <span></span>
+            </div>
+          </div>
+        `
+      }
+
+      function renderConnectionSettings() {
+        return `
+          ${settingsHead("连接")}
+          <div class="settings-tabs"><button class="active" type="button">控制这台 Mac</button><button type="button">控制其他设备</button><button type="button">SSH</button></div>
+          ${settingsSection(
+            "可控制这台 Mac 的设备",
+            `<div class="settings-empty-card"><svg class="glyph" viewBox="0 0 24 24"><path d="M8 3h4v18H8zM14 7h6v10h-6z" /></svg><div>添加设备以远程控制这台 Mac</div><button class="settings-action-pill" type="button" style="margin-top:10px;">添加</button></div>`
+          )}
+        `
+      }
+
+      function renderGitSettings() {
+        return `
+          ${settingsHead("Git")}
+          ${settingsCard([
+            settingsRow("分支前缀", "ChatGPT 创建新分支时使用的前缀", '<input class="settings-input" value="codex/" />'),
+            settingsRow("拉取请求合并方法", "选择 ChatGPT 合并拉取请求的方式", settingsSegment(["合并", "压缩"])),
+            settingsRow("始终强制推送", "从 ChatGPT 推送时使用 --force-with-lease", settingsSwitch(false)),
+            settingsRow("创建草稿拉取请求", "从 ChatGPT 创建 PR 时默认使用草稿拉取请求", settingsSwitch(true)),
+            settingsRow("代码评审交付", "尽可能在当前对话中启动 /review，或发起单独的审查对话", settingsSegment(["行内视图", "分离视图"]))
+          ])}
+          ${settingsSection("提交指令", '<div class="settings-inline-actions" style="justify-content: space-between;"><span class="settings-page-copy">已添加到提交信息生成提示中</span><button class="settings-action-pill" type="button">保存</button></div><textarea class="settings-textarea" placeholder="添加提交消息指引..."></textarea>')}
+          ${settingsSection("拉取请求指令", '<div class="settings-inline-actions" style="justify-content: space-between;"><span class="settings-page-copy">已添加到 PR 标题/描述生成提示中</span><button class="settings-action-pill" type="button">保存</button></div><textarea class="settings-textarea" placeholder="添加拉取请求指引..."></textarea>')}
+        `
+      }
+
+      function renderEnvironmentSettings() {
+        const projects = [
+          ["DeepSeekHarness", "deepseek-ai"],
+          ["标书生成", ""],
+          ["e2e_tdd_skill_demo", "rootLv"],
+          ["九江银行投标", ""],
+          ["fastapi", ""],
+          ["autotester-use", "rootLv"],
+          ["TestCopilot", "fqiaoming"],
+          ["midscene", "web-infra-dev"],
+          ["wisdom-plat-b", "mike_joe"]
+        ]
+        return `
+          ${settingsHead("环境", "本地环境会告诉 ChatGPT 如何为项目设置工作树。<a class=\"settings-link\" href=\"#\">了解更多。</a>", '<button class="settings-action-pill" type="button">添加项目</button>')}
+          ${settingsSection(
+            "选择项目",
+            `<div class="settings-project-list">
+              ${projects
+                .map(
+                  ([name, owner]) => `
+                    <div class="settings-project-row">
+                      <div class="settings-row-main">
+                        <svg class="glyph" viewBox="0 0 24 24"><path d="M4 7h16M6 7v12h12V7" /><path d="M9 11h6" /></svg>
+                        <div><div class="setting-title">${escapeHtml(name)}</div>${owner ? `<div class="setting-copy">${escapeHtml(owner)}</div>` : ""}</div>
+                      </div>
+                      <button class="settings-add-button" type="button">${plusIcon}</button>
+                    </div>
+                  `
+                )
+                .join("")}
+            </div>`
+          )}
+        `
+      }
+
+      function renderArchivedSettings() {
+        const rows = [
+          ["触发 Windows 打包 Action", "2026年8月14日，21:08"],
+          ["生成绿色流水线遮罩动画", "2026年8月11日，14:37"],
+          ["修复无效 JSON 请求体", "2026年8月6日，20:05"],
+          ["修复请求中提示词过多", "2026年8月6日，19:48"],
+          ["确认 Android 终端可见性", "2026年8月6日，19:45"],
+          ["查找JJ银行POC项目", "2026年8月6日，13:32"],
+          ["排查接口测试依赖错误", "2026年8月6日，11:16"],
+          ["Push Git changes", "2026年8月6日，10:13"],
+          ["同步 c.tgeek.cn 数据", "2026年8月6日，9:06"],
+          ["增加模型的时候显示 无效的 JSON 请求体", "2026年8月6日，7:29"],
+          ["修复 ADB daemon 未启动", "2026年8月5日，18:18"],
+          ["添加 qwen3.6-32b 模型", "2026年8月5日，12:10"]
+        ]
+        return `
+          ${settingsHead("已归档的聊天", "", '<button class="settings-action-pill danger" type="button">⌫ 全部删除</button>')}
+          <div class="settings-toolbar">
+            <label class="settings-search">
+              <svg class="glyph" viewBox="0 0 24 24"><path d="m21 21-4.3-4.3M10.8 18a7.2 7.2 0 1 1 0-14.4 7.2 7.2 0 0 1 0 14.4z" /></svg>
+              <input placeholder="搜索已归档聊天" />
+            </label>
+            <button class="settings-filter" type="button">全部聊天 ${chevronIcon}</button>
+            <button class="settings-filter" type="button">所有项目 ${chevronIcon}</button>
+          </div>
+          <div class="settings-inline-actions" style="justify-content: space-between; margin-bottom: 10px;">
+            <div class="settings-row-main"><svg class="glyph" viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg><strong>TestCopilot</strong></div>
+            <span class="setting-copy">29 个聊天 ···</span>
+          </div>
+          <div class="settings-archived-list">
+            ${rows
+              .map(
+                ([title, date]) => `
+                  <div class="settings-archived-row">
+                    <div><div class="setting-title">${escapeHtml(title)}</div><div class="setting-copy">${escapeHtml(date)}</div></div>
+                    <span class="settings-row-actions">
+                      <button class="settings-icon-action danger" type="button">⌫</button>
+                      ${settingsAction("取消归档")}
+                    </span>
+                  </div>
+                `
+              )
+              .join("")}
+          </div>
+        `
+      }
+
+      function renderPlaceholderSettings(title, copy) {
+        return `${settingsHead(title)}<div class="settings-empty-card">${escapeHtml(copy)}</div>`
+      }
+
+      function handleSettingsAction(action) {
+        if (action === "toggle-plugin-menu") {
+          state.settingsPluginMenuOpen = !state.settingsPluginMenuOpen
+          renderSettingsContent()
+          return
+        }
+        if (action === "open-plugin-market") {
+          state.settingsPluginMenuOpen = false
+          state.settingsMarketOpen = true
+          renderSettingsContent()
+          return
+        }
+        if (action === "close-plugin-market") {
+          state.settingsMarketOpen = false
+          renderSettingsContent()
+          return
+        }
+        showToast("设置项已触发")
+      }
+
+      function renderCommands() {
+        const input = el("paletteInput").value.trim().toLowerCase()
+        const filtered = commands.filter(
+          (command) => command.title.toLowerCase().includes(input) || command.meta.toLowerCase().includes(input)
+        )
+        state.commandIndex = Math.min(state.commandIndex, Math.max(filtered.length - 1, 0))
+        el("commandList").innerHTML = filtered
+          .map(
+            (command, index) => `
+              <button class="command-item ${index === state.commandIndex ? "active" : ""}" type="button" data-command="${command.id}">
+                <span class="workspace-icon">${index + 1}</span>
+                <span>
+                  <span class="command-title">${escapeHtml(command.title)}</span>
+                  <span class="command-meta">${escapeHtml(command.meta)}</span>
+                </span>
+              </button>
+            `
+          )
+          .join("")
+      }
+
+      function runCommand(id) {
+        const command = commands.find((item) => item.id === id)
+        if (!command) return
+        closePalette()
+        command.action()
+      }
+
+      document.addEventListener("click", (event) => {
+        if (!event.target.closest("#accountMenu") && !event.target.closest("#accountTrigger")) {
+          closeAccountMenu()
+        }
+
+        const settingsAction = event.target.closest("[data-settings-action]")
+        if (settingsAction) {
+          handleSettingsAction(settingsAction.dataset.settingsAction)
+          return
+        }
+
+        const settingsNavButton = event.target.closest("#settingsView .settings-nav-item")
+        if (settingsNavButton) {
+          const label = settingsNavButton.querySelector("span")?.textContent?.trim() || ""
+          const page = settingsPageByLabel[label]
+          if (page) setSettingsPage(page)
+          return
+        }
+
+        const screenButton = event.target.closest("[data-screen-nav]")
+        if (screenButton) {
+          setScreen(screenButton.dataset.screenNav)
+          return
+        }
+
+        const homePrompt = event.target.closest("[data-home-prompt]")
+        if (homePrompt) {
+          el("prompt").value = homePrompt.dataset.homePrompt
+          setScreen("home")
+          el("prompt").focus()
+          return
+        }
+
+        const pluginButton = event.target.closest("[data-plugin-action]")
+        if (pluginButton) {
+          showToast(`${pluginButton.dataset.pluginAction} ready to install`)
+          return
+        }
+
+        const sidebarAction = event.target.closest("[data-sidebar-action]")
+        if (sidebarAction) {
+          showToast(sidebarAction.dataset.sidebarAction)
+          return
+        }
+
+        const accountAction = event.target.closest("[data-account-action]")
+        if (accountAction) {
+          const action = accountAction.dataset.accountAction
+          if (action === "settings") {
+            openSettingsView("general")
+          } else if (action === "usage") {
+            openSettingsView("usage")
+          } else if (action === "pets") {
+            openSettingsView("pets")
+          } else {
+            closeAccountMenu()
+            showToast(accountAction.textContent.trim())
+          }
+          return
+        }
+
+        const taskButton = event.target.closest("[data-task]")
+        if (taskButton) {
+          state.selectedTaskId = taskButton.dataset.task
+          state.screen = "thread"
+          task().unread = 0
+          render()
+          return
+        }
+
+        const tabButton = event.target.closest("[data-tab]")
+        if (tabButton) {
+          switchDetails(tabButton.dataset.tab)
+          return
+        }
+
+        const modeButton = event.target.closest("[data-mode]")
+        if (modeButton) {
+          task().mode = modeButton.dataset.mode
+          showToast(`Mode: ${task().mode}`)
+          render()
+          return
+        }
+
+        const approvalButton = event.target.closest("[data-approval]")
+        if (approvalButton) {
+          const message = task().messages[Number(approvalButton.dataset.approval)]
+          message.decision = approvalButton.dataset.decision
+          task().status = approvalButton.dataset.decision === "allow" ? "running" : "complete"
+          task().messages.push({
+            role: "assistant",
+            author: "DSH",
+            time: formatTime(),
+            text: approvalButton.dataset.decision === "allow" ? "已继续执行受限命令。" : "已跳过该命令，并保持当前工作区不变。"
+          })
+          showToast(`Approval ${message.decision}`)
+          render()
+          return
+        }
+
+        const questionButton = event.target.closest("[data-question]")
+        if (questionButton) {
+          const message = task().messages[Number(questionButton.dataset.question)]
+          message.answer = questionButton.dataset.answer
+          task().status = "running"
+          task().messages.push({
+            role: "assistant",
+            author: "DSH",
+            time: formatTime(),
+            text: `收到，后续设计会优先采用：${message.answer}。`
+          })
+          showToast("Question answered")
+          render()
+          return
+        }
+
+        const planButton = event.target.closest("[data-plan]")
+        if (planButton) {
+          const message = task().messages[Number(planButton.dataset.plan)]
+          message.decided = true
+          task().messages.push({
+            role: "assistant",
+            author: "DSH",
+            time: formatTime(),
+            text: planButton.dataset.decision === "accept" ? "计划已确认，我会按这个顺序继续。" : "我会调整计划后再继续。"
+          })
+          showToast("Plan updated")
+          render()
+          return
+        }
+
+        const fileButton = event.target.closest("[data-file]")
+        if (fileButton) {
+          state.selectedFile = fileButton.dataset.file
+          renderDetails()
+          return
+        }
+
+        const commandButton = event.target.closest("[data-command]")
+        if (commandButton) {
+          runCommand(commandButton.dataset.command)
+          return
+        }
+
+        const reviewButton = event.target.closest("[data-review-action]")
+        if (reviewButton) {
+          showToast(`Review: ${reviewButton.dataset.reviewAction}`)
+        }
+      })
+
+      el("composer").addEventListener("submit", (event) => {
+        event.preventDefault()
+        sendPrompt(el("prompt").value)
+        el("prompt").value = ""
+      })
+
+      el("newTask").addEventListener("click", () => setScreen("home"))
+      el("accountTrigger").addEventListener("click", (event) => {
+        event.stopPropagation()
+        toggleAccountMenu()
+      })
+      el("updateStatus").addEventListener("click", () => showToast("更新已就绪"))
+      el("settingsBack").addEventListener("click", closeSettingsView)
+      el("openPalette").addEventListener("click", openPalette)
+      el("toggleDetails").addEventListener("click", toggleDetails)
+      el("closeDetails").addEventListener("click", toggleDetails)
+      el("simulateReview").addEventListener("click", () => switchDetails("review"))
+      el("toggleDreamSkin").addEventListener("click", toggleDreamSkinPreview)
+      el("openSettings").addEventListener("click", () => openSettingsView("general"))
+      el("closeSettings").addEventListener("click", () => el("settingsModal").classList.remove("open"))
+      el("saveSettings").addEventListener("click", () => {
+        el("settingsModal").classList.remove("open")
+        showToast("Settings saved")
+      })
+      el("themeSwitch").addEventListener("click", toggleTheme)
+
+      el("paletteInput").addEventListener("input", renderCommands)
+      el("paletteInput").addEventListener("keydown", (event) => {
+        const visible = [...el("commandList").querySelectorAll("[data-command]")]
+        if (event.key === "ArrowDown") {
+          event.preventDefault()
+          state.commandIndex = Math.min(state.commandIndex + 1, visible.length - 1)
+          renderCommands()
+        }
+        if (event.key === "ArrowUp") {
+          event.preventDefault()
+          state.commandIndex = Math.max(state.commandIndex - 1, 0)
+          renderCommands()
+        }
+        if (event.key === "Enter") {
+          event.preventDefault()
+          const selected = visible[state.commandIndex]
+          if (selected) runCommand(selected.dataset.command)
+        }
+      })
+
+      document.addEventListener("keydown", (event) => {
+        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+          event.preventDefault()
+          openPalette()
+        }
+        if (event.key === "Escape") {
+          closePalette()
+          closeAccountMenu()
+          closeSettingsView()
+          el("settingsModal").classList.remove("open")
+        }
+      })
+
+      el("palette").addEventListener("click", (event) => {
+        if (event.target === el("palette")) closePalette()
+      })
+      el("settingsModal").addEventListener("click", (event) => {
+        if (event.target === el("settingsModal")) el("settingsModal").classList.remove("open")
+      })
+
+      render()
+    </script>
+  </body>
+</html>

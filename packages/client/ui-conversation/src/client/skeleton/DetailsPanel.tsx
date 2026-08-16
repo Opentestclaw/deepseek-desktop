@@ -76,7 +76,7 @@ export function DetailsPanel({ useSession, useSessions, sessionId, useStore, ren
     (a, b) => shallowEqual(a, b))
 
   return (
-    <div className={css.root}>
+    <div className={css.root} data-ds-part="details-panel">
       <div className={css.header}>
         <div className={css.title}>
           {selection === null ? t('details.title') : material?.name ?? selection.toolName ?? t('details.title')}

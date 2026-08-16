@@ -17,7 +17,7 @@
   overflow-y: auto;
   /* Sides = composer clearance + 16px: on narrow viewports the transcript
      stays exactly 32px narrower than the input card (the shared width rule). */
-  padding: 16px calc(var(--dsh-composer-side-clearance) + 16px);
+  padding: 12px calc(var(--dsh-composer-side-clearance) + 16px) 18px;
 }
 
 :global([data-conversation-scroll]) .root {
@@ -41,7 +41,7 @@
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 /* Settled-flow identity boundary. It is neutral today and becomes the natural
@@ -72,15 +72,15 @@
   display: inline-flex;
   align-items: center;
   height: 26px;
-  font: var(--dsw-font-s-strong-14);
+  font: var(--dsw-font-s-14);
   white-space: nowrap;
   background: linear-gradient(
     90deg,
-    var(--dsw-static-deepseek-500) 0%,
-    var(--dsw-static-deepseek-500) 40%,
-    var(--dsw-static-deepseek-200) 50%,
-    var(--dsw-static-deepseek-500) 60%,
-    var(--dsw-static-deepseek-500) 100%
+    var(--dsw-alias-label-tertiary) 0%,
+    var(--dsw-alias-label-tertiary) 40%,
+    var(--dsw-alias-label-caption) 50%,
+    var(--dsw-alias-label-tertiary) 60%,
+    var(--dsw-alias-label-tertiary) 100%
   );
   background-position: 100% 0;
   background-size: 250% 100%;

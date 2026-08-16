@@ -119,7 +119,9 @@ export function SidebarRoot({
       className={clsx(
         css.root, !wide && css.collapsed, !wide && everWide.current && css.railIn,
         collapsed && wide && css.fading, !pointerInside && css.quietBars,
+        'app-shell-left-panel',
       )}
+      data-ds-part="sidebar"
       style={wide ? { width: collapsed ? lastWideWidth.current : width } : undefined}
       onPointerEnter={() => {
         cancelLinger()
@@ -135,6 +137,8 @@ export function SidebarRoot({
             type="button"
             className={clsx(css.brand, css.wide)}
             aria-label={t('session.new.label')}
+            data-testid="home-icon"
+            data-ds-part="sidebar-brand"
             onClick={() => { startSession() }}
           >
             <BrandWordmark />

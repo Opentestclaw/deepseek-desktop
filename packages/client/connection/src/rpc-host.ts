@@ -29,8 +29,18 @@ const ENDPOINT_SEGMENT_PATTERN = /^[A-Za-z0-9_$.-]+$/
 interface ConnectionRpcInterceptor {
   readonly matches: ConnectionRpcEndpointMatcher
   readonly fetchHandler: FetchHandler
+  readonly handler: ConnectionRpcHandler
   readonly options: ConnectionRpcHandlerOptions
 }
+
+interface ConnectionRpcRegistration {
+  readonly handler: ConnectionRpcHandler
+}
+
+/** Result of transport-neutral local Connection RPC selection. */
+export type LocalConnectionRpcDispatch =
+  | { readonly kind: 'handled'; readonly result: RpcServerResponse['result'] }
+  | { readonly kind: 'not-found' }
 
 declare module '@deepseek-ai/cordis' {
   interface Context {
@@ -42,9 +52,10 @@ declare module '@deepseek-ai/cordis' {
 /** Host Connection service whose channel registrations belong to the caller fiber. */
 export class HostConnectionService extends Service implements HostConnectionHandle {
   private readonly interceptors = new Map<string, ConnectionRpcInterceptor>()
+  private readonly registrations = new Map<string, ConnectionRpcRegistration>()
 
   /**
-   * Provide the Host half over the active HTTP server.
+   * Provide the Host registry used by the active physical carriers.
    * @param ctx - owning Connection plugin context.
    * @param trustedHosts - deployment authorities accepted by trusted-host channels.
    */
@@ -87,6 +98,33 @@ export class HostConnectionService extends Service implements HostConnectionHand
     }
   }
 
+  /**
+   * Dispatch one locally authenticated call without constructing an HTTP
+   * request. Desktop stdio is a child-process pipe owned by the same user, so
+   * it satisfies both registered authority levels.
+   * @param channel - registered logical channel.
+   * @param endpoint - channel-relative endpoint.
+   * @param payload - decoded channel payload.
+   * @param signal - carrier cancellation signal.
+   * @returns handled result or an explicit no-match result.
+   */
+  async dispatchLocal(
+    channel: string,
+    endpoint: string,
+    payload: unknown,
+    signal: AbortSignal,
+  ): Promise<LocalConnectionRpcDispatch> {
+    assertChannelTarget(channel, endpoint)
+    if (channel === API_PATH) {
+      const interceptor = this.interceptors.get(channel)
+      if (interceptor === undefined || !interceptor.matches(endpoint)) return { kind: 'not-found' }
+      return { kind: 'handled', result: await interceptor.handler(endpoint, payload, signal) }
+    }
+    const registration = this.registrations.get(channel)
+    if (registration === undefined) return { kind: 'not-found' }
+    return { kind: 'handled', result: await registration.handler(endpoint, payload, signal) }
+  }
+
   private register(
     owner: Context,
     channel: string,
@@ -108,10 +146,17 @@ export class HostConnectionService extends Service implements HostConnectionHand
         await bridge(req, res, fetchHandler)
       },
     }
-    return owner.effect(
-      () => owner.webServer.register(route),
-      `client-connection: ${channel} rpc channel`,
-    )
+    return owner.effect(() => {
+      if (this.registrations.has(channel)) {
+        throw new Error(`connection: RPC channel ${JSON.stringify(channel)} is already registered`)
+      }
+      this.registrations.set(channel, { handler })
+      const removeRoute = owner.get('webServer')?.register(route)
+      return () => {
+        this.registrations.delete(channel)
+        removeRoute?.()
+      }
+    }, `client-connection: ${channel} rpc channel`)
   }
 
   private registerInterceptor(
@@ -127,6 +172,7 @@ export class HostConnectionService extends Service implements HostConnectionHand
     const interceptor: ConnectionRpcInterceptor = {
       matches,
       fetchHandler: rpcFetchHandler(channel, handler),
+      handler,
       options,
     }
     return owner.effect(() => {
@@ -220,5 +266,14 @@ function fullResponse(rpcId: RpcIdType, result: RpcServerResponse['result']): Re
 function assertChannel(channel: string): void {
   if (!CHANNEL_PATTERN.test(channel) || channel === '/api') {
     throw new Error(`connection: invalid or reserved RPC channel ${JSON.stringify(channel)}`)
+  }
+}
+
+function assertChannelTarget(channel: string, endpoint: string): void {
+  const segments = endpoint.split('/')
+  if ((!CHANNEL_PATTERN.test(channel) && channel !== API_PATH)
+    || segments.some(segment =>
+      segment === '' || segment === '.' || segment === '..' || !ENDPOINT_SEGMENT_PATTERN.test(segment))) {
+    throw new Error(`connection: invalid RPC target ${JSON.stringify(`${channel}/${endpoint}`)}`)
   }
 }

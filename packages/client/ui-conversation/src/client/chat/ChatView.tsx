@@ -363,8 +363,8 @@ export function ChatView({
   }
 
   return (
-    <div className={css.root}>
-      <div ref={listRef} className={css.scroll}>
+    <div className={css.root} data-ds-part="thread-scroll-container">
+      <div ref={listRef} className={`${css.scroll} thread-scroll-container`}>
         <div ref={columnRef} className={css.column} data-chat-flow="">
           {openState === 'loading' && <div className={css.hint}>{t('chat.loadingHistory')}</div>}
           {openState === 'error' && openError !== null && (

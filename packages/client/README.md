@@ -1,15 +1,15 @@
-# client/ — web-GUI browser half
+# client/ — GUI client half
 
 English | [中文](README.zh.md)
 
-The browser side of the dsh web GUI: shell boot, browser-host communication, shared UI services, and feature plugins. Authoring rules live in [AGENTS.md](AGENTS.md); the host half is [`host/`](../host/README.md). All except `test-runtime` are **product** packages named `@deepseek-ai/dsh-client-<name>`.
+The Renderer side shared by dsh Web and Electron: shell boot, Host communication, shared UI services, and feature plugins. Authoring rules live in [AGENTS.md](AGENTS.md); the Host half is [`host/`](../host/README.md). All except `test-runtime` are **product** packages named `@deepseek-ai/dsh-client-<name>`.
 
 | Package | Purpose |
 |---|---|
 | [`web/`](web/README.md) | Boots the browser shell from the client entry graph. |
 | [`modules/`](modules/README.md) | Loads browser-side client modules. |
 | [`web-react/`](web-react/README.md) | Connects the shell runtime to React rendering. |
-| [`connection/`](connection/README.md) | Maintains browser-host RPC communication and event delivery. |
+| [`connection/`](connection/README.md) | Maintains Web or Electron Host RPC communication and event delivery. |
 | [`runtime/`](runtime/README.md) | Provides shared client services for sessions, workspaces, and UI composition. |
 | [`hmr/`](hmr/README.md) | Refreshes client plugins during development. |
 | [`locale/`](locale/README.md) | Provides localization preferences and message dictionaries. |

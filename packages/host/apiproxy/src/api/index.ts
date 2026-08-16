@@ -95,4 +95,5 @@ export {
 } from './session-search.ts'
 
 // ---- Method registry and derived generics ----
+export { RPC_METHODS } from './rpc-map.ts'
 export type { RequestPayload, ResponseValue, RpcMethodMap } from './rpc-map.ts'

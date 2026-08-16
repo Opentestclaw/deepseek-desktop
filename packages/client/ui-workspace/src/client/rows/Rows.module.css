@@ -12,7 +12,7 @@
   padding: 0 8px;
   cursor: pointer;
   user-select: none;
-  color: var(--dsw-alias-label-primary);
+  color: var(--dsw-alias-label-secondary);
 }
 
 .projectRow:hover,
@@ -176,7 +176,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 14px;
+  font-size: 13px;
   line-height: 20px;
 }
 
@@ -209,7 +209,7 @@
   flex: none;
   font-size: 12px;
   line-height: 20px;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--dsw-alias-label-caption);
 }
 
 .dot {
@@ -242,6 +242,12 @@
 .projectRow.menuOpen,
 .sessionRow.menuOpen {
   background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.projectRow.selected,
+.projectRow:focus-visible,
+.sessionRow:focus-visible {
+  outline: none;
 }
 
 /* Session drag insert marker: a leading chevron and 2px rule between rows,

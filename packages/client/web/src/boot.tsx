@@ -47,8 +47,13 @@ import { getStaticModules } from './seed.ts'
 import { STATE_LABELS, createLoaderStatusStore, createSignal } from './loader-status.ts'
 import './base.css'
 
-/** Module transport hook the shell passes through (jsdom tests replace the <script> path). */
-export type BootSeams = Pick<ClientModuleSystemOptions, 'loadBundle'>
+/** Optional shell-owned inputs for non-Web clients and jsdom tests. */
+export interface BootSeams extends Pick<ClientModuleSystemOptions, 'loadBundle'> {
+  /** Boot graph override; Web defaults to the host-injected global. */
+  readonly manifest?: unknown
+  /** Locally compiled plugin modules keyed by their graph entry id. */
+  readonly staticPlugins?: Readonly<Record<string, unknown>>
+}
 
 /**
  * The modules package's own graph row id. The kernel adopts that entry
@@ -95,7 +100,7 @@ export class AppWebEntry {
    * @returns resolves once the UI settled or the failure report rendered.
    */
   async run(): Promise<void> {
-    this.manifest = parseBootManifest((globalThis as DshWindow).__DSH_BOOT__)
+    this.manifest = parseBootManifest(this.seams?.manifest ?? (globalThis as DshWindow).__DSH_BOOT__)
 
     this.modules = new ClientModuleSystem({
       modules: this.manifest.modules, staticModules: getStaticModules(), ...this.seams,
@@ -109,6 +114,10 @@ export class AppWebEntry {
     // trigger a real fetch), and put the instance on the kernel slot the
     // wrapper's apply reads to provide ctx.modules.
     this.modules.registerStatic(MODULES_ID, ModulesClient)
+    for (const [id, module] of Object.entries(this.seams?.staticPlugins ?? {})) {
+      if (id === MODULES_ID) continue
+      this.modules.registerStatic(id, module)
+    }
     ;(globalThis as DshWindow).__DSH_MODULES__ = this.modules
 
     this.root = createRoot(this.el)

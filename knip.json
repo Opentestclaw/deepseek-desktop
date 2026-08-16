@@ -726,6 +726,20 @@
         "react-dom"
       ]
     },
+    "apps/electron": {
+      "entry": [
+        "src/main.ts",
+        "src/renderer/desktop-capabilities.tsx",
+        "src/renderer/node-module-stub.ts",
+        "tests/**/*.e2e.ts"
+      ],
+      "project": [
+        "src/**/*.{ts,tsx}",
+        "scripts/**/*.ts",
+        "tests/**/*.{ts,tsx}",
+        "*.ts"
+      ]
+    },
     "apps/cli": {
       "entry": [
         "tests/**/*.spec.ts",
@@ -776,6 +790,11 @@
     "packages/bundle/headless": {
       "ignoreDependencies": [
         "@deepseek-ai/dsh-code-runtime-worker-thread"
+      ]
+    },
+    "packages/bundle/desktop-app": {
+      "ignoreDependencies": [
+        "@deepseek-ai/.+"
       ]
     },
     "packages/bundle/web-app": {

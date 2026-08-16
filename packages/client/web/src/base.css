@@ -25,6 +25,15 @@ body {
   background: var(--dsw-alias-bg-base);
 }
 
+#root :where(*) {
+  font-weight: 400 !important;
+}
+
+#root :where(*)::before,
+#root :where(*)::after {
+  font-weight: 400 !important;
+}
+
 /* Form controls don't inherit the body font (UA sheets pin their families —
    Chrome buttons fall back to Arial, textareas to monospace), so the app
    stack is re-applied to them explicitly, as upstream's global reset does. */

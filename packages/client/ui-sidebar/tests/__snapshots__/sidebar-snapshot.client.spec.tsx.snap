@@ -6,7 +6,8 @@ exports[`sidebar shell snapshots > renders the collapsed rail after the crossfad
   style="display: contents;"
 >
   <div
-    class="root collapsed railIn quietBars"
+    class="root collapsed railIn quietBars app-shell-left-panel"
+    data-ds-part="sidebar"
     style=""
   >
     <div
@@ -89,7 +90,8 @@ exports[`sidebar shell snapshots > renders the expanded column (wordmark, capsul
   style="display: contents;"
 >
   <div
-    class="root quietBars"
+    class="root quietBars app-shell-left-panel"
+    data-ds-part="sidebar"
     style="width: 300px;"
   >
     <div
@@ -98,6 +100,8 @@ exports[`sidebar shell snapshots > renders the expanded column (wordmark, capsul
       <button
         aria-label="New session"
         class="brand wide"
+        data-ds-part="sidebar-brand"
+        data-testid="home-icon"
         type="button"
       >
         <svg
@@ -182,7 +186,8 @@ exports[`sidebar shell snapshots > renders the expanded column in the default lo
   style="display: contents;"
 >
   <div
-    class="root quietBars"
+    class="root quietBars app-shell-left-panel"
+    data-ds-part="sidebar"
     style="width: 300px;"
   >
     <div
@@ -191,6 +196,8 @@ exports[`sidebar shell snapshots > renders the expanded column in the default lo
       <button
         aria-label="新建会话"
         class="brand wide"
+        data-ds-part="sidebar-brand"
+        data-testid="home-icon"
         type="button"
       >
         <svg
