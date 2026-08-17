@@ -12,7 +12,7 @@ Status: implemented
 
 ## Decision
 
-`apps/electron` 是源码开发应用，拥有独立 Main、Preload 与 Renderer 入口。Main 使用仓库 Node 可执行文件，通过 `child_process.spawn` 启动现有 CLI 并传入 `--profile desktop`；它不会导入或装配第二套 Harness runtime。内置 `desktop` profile 在 `dsh-base` 上叠加 `dsh-desktop-app`。该 bundle 装配现有 GUI 服务、ApiProxy、Host Connection runner、工作区与原生目录支持、设置、凭据、投影和 agent preset，再加入 `dsh-host-stdio-jsonrpc`，同时排除 Web Server、静态资源、WebSocket、HMR 与服务端分发的 Client bundle。
+`apps/electron` 拥有独立 Main、Preload 与 Renderer 入口。开发时，Main 使用仓库 Node 可执行文件，通过 `child_process.spawn` 启动现有 CLI 并传入 `--profile desktop`。未签名发行物则在 resources 目录携带同一 CLI 与 profile 的 production-only 已部署依赖闭包，Main 让打包内的 Electron 可执行文件以 Node 模式启动它。该命令为 CLI 现有的纯配置 profile watcher 加入 `--expose-internals`；desktop bundle 仍关闭共享模块重载与 Client HMR。两条路径都不会导入或装配第二套 Harness runtime，打包目标也不需要仓库检出或另行安装 Node。`desktop` profile 在 `dsh-base` 上叠加 `dsh-desktop-app`。该 bundle 装配现有 GUI 服务、ApiProxy、Host Connection runner、工作区与原生目录支持、设置、凭据、投影和 agent preset，再加入 `dsh-host-stdio-jsonrpc`，同时排除 Web Server、静态资源、WebSocket、模块与 Client HMR，以及服务端分发的 Client bundle。
 
 进程对在真实 stdin/stdout pipe 上使用逐行 JSON-RPC 2.0。协议版本 1 要求先调用 `initialize`，在客户端 `{ min, max }` 范围与服务端修订之间协商交集。结果标识双方，并声明直接 ApiProxy method、`mux` 与 `host` 通知以及通用 Connection RPC。无交集时返回 JSON-RPC error `-32001`。
 
@@ -34,7 +34,7 @@ Renderer Content Security Policy 禁止动态代码生成。共享 Loader 只在
 
 协议测试覆盖兼容与不兼容初始化、通过共享方法表执行的全部直接 ApiProxy 分发路径、method/envelope 不一致、业务与传输错误、响应 receipt、Connection 调用、取消、双事件流、重复 id、坏帧与超限 frame、EOF 和 shutdown。真实子进程测试不使用外部模型 key，让 `dsh --profile desktop` 连接仓内本地 mock 模型，执行初始化、会话列表/创建/历史、分块模型结果、取消挂起 turn、一个 Typert remote、一个响应 receipt 与 shutdown，并断言 stdout 纯净且组合中没有 Web 与 Client 交付 row。
 
-Client 测试覆盖 unary 调用、双事件订阅、响应转发、通用 Connection 调用与经 Preload 载体传播 AbortSignal。Main 与 Preload 测试覆盖顶层 frame sender/origin 校验、全部 IPC 参数族、请求关联、已验证通知转发、子进程故障后的延迟重启、有界 stderr 保留、TERM/KILL 关闭兜底、精确 IPC allowlist 与事件对象隔离。无密钥 Renderer 快照固定了可用载体卡片和全部七个不可用入口。Electron Playwright 冒烟检查 context isolation、严格 CSP 启动、精确 bridge 清单、真实 profile 调用和不可用能力页；该测试要求依赖生命周期脚本已安装对应平台 Electron binary。
+Client 测试覆盖 unary 调用、双事件订阅、响应转发、通用 Connection 调用与经 Preload 载体传播 AbortSignal。Main 与 Preload 测试覆盖顶层 frame sender/origin 校验、全部 IPC 参数族、请求关联、已验证通知转发、子进程故障后的延迟重启、有界 stderr 保留、TERM/KILL 关闭兜底、精确 IPC allowlist、事件对象隔离，以及开发与打包运行时的精确解析。无密钥 Renderer 快照固定了可用载体卡片和全部七个不可用入口。Electron Playwright 冒烟检查 context isolation、严格 CSP 启动、精确 bridge 清单、真实 profile 调用和不可用能力页。打包验证先在应用外启动已部署后台，再让未压缩 macOS 应用连接该后台，并检查两个目标归档都包含应用和已部署 CLI。Windows 执行仍由 Windows CI 负责。
 
 ## Alternatives considered
 
@@ -48,6 +48,8 @@ Client 测试覆盖 unary 调用、双事件订阅、响应转发、通用 Conne
 
 **从子进程加载 Client 插件 bundle。** 这会保留 Web 的运行时图来源，却让本地后台成为 UI 代码供应方。静态 Electron 清单可在构建时审查，并让代码执行退出进程协议。
 
+**安装后要求系统 Node 与仓库检出。** 这会让名义上的桌面发行物依赖开发环境，并允许 workspace 状态改变其后台。已部署 production 闭包配合打包内 Electron 可执行文件，能提供归应用所有的子进程运行时，同时不把后台嵌入 Main。
+
 ## Consequences
 
-Electron 与 Harness 可以独立故障、重启和演进，而 GUI 业务行为仍由唯一 ApiProxy 与 Client 对象模型负责。Renderer 只获得小而可审计的原生表面，桌面 Host 也不包含 Web server。协议演进现在需要显式版本协商与测试；新增本地 Client 插件时，还必须同步更新 Electron 清单与包依赖。开发启动必须构建仓库库文件，首次安装依赖也必须取得对应平台 Electron binary。分发打包、签名、公证、更新与不可用产品能力仍是独立项目。
+Electron 与 Harness 可以独立故障、重启和演进，而 GUI 业务行为仍由唯一 ApiProxy 与 Client 对象模型负责。Renderer 只获得小而可审计的原生表面，桌面 Host 也不包含 Web server。协议演进现在需要显式版本协商与测试；新增本地 Client 插件时，还必须同步更新 Electron 清单与包依赖。开发启动必须构建仓库库文件；打包则必须为每个目标物化并携带完整 production 依赖闭包。首次构建某个目标时还要取得对应 Electron 与 builder 二进制。当前可生成 macOS arm64 DMG/ZIP 与 Windows x64 NSIS/ZIP 开发产物；签名、公证、更新与不可用产品能力仍是独立项目。

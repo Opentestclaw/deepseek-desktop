@@ -141,6 +141,9 @@
     "mock:llm": "node --import tsx packages/test-support/llm-mock-server/src/bin.ts",
     "dev:web": "tsx scripts/dev-web.ts --poll",
     "dev:electron": "pnpm --filter @deepseek-ai/dsh-electron run dev",
+    "package:electron:mac": "pnpm --filter @deepseek-ai/dsh-electron run package:mac",
+    "package:electron:win": "pnpm --filter @deepseek-ai/dsh-electron run package:win",
+    "package:electron": "pnpm --filter @deepseek-ai/dsh-electron run package:all",
     "test:electron": "pnpm --filter @deepseek-ai/dsh-electron run test:e2e",
     "postinstall": "node scripts/install-lefthook.mjs"
   },

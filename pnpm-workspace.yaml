@@ -7,6 +7,8 @@ packages:
   - native/landlock-run/packages/*
   # Product assemblies over the package tier; apps/cli owns the `dsh` bin.
   - apps/*
+  # Dependency-only deploy root copied beside packaged Electron applications.
+  - apps/electron/runtime
   - website
   # The runnable demo leaves join as ONE workspace member: examples/package.json
   # declares the union of every leaf's cordis.yml plugins as workspace:*, so a
@@ -27,6 +29,19 @@ linkWorkspacePackages: true
 overrides:
   '@deepseek-ai/cosmokit': 'link:vendor/cosmokit'
   '@deepseek-ai/schemastery': 'link:vendor/schemastery'
+  # app-builder-lib 26.15 reads the cache-mode enum introduced in @electron/get 3.1.
+  'app-builder-lib>@electron/get': '3.1.0'
+
+# pnpm uses independent OS and CPU allowlists; desktop packaging needs native
+# optional packages for the host macOS arm64 and Windows x64 targets.
+supportedArchitectures:
+  os:
+    - current
+    - darwin
+    - win32
+  cpu:
+    - arm64
+    - x64
 
 peerDependencyRules:
   allowedVersions:
@@ -40,6 +55,8 @@ peerDependencyRules:
 allowBuilds:
   esbuild: true
   electron: true
+  # electron-builder carries the unused Squirrel.Windows target transitively.
+  electron-winstaller: false
   lefthook: true
   # Cross-platform boundary for the persistent PTY backend, including ConPTY on Windows.
   node-pty: true

@@ -64,7 +64,11 @@ function attachProtocol(child: FakeChild, options: { shutdown?: boolean } = {}):
 }
 
 function supervisor(): HarnessSupervisor {
-  return new HarnessSupervisor({ nodePath: '/test/node', repositoryRoot: '/test/repository' })
+  return new HarnessSupervisor({
+    executable: '/test/node',
+    args: ['backend.js', '--profile', 'desktop'],
+    cwd: '/test/repository',
+  })
 }
 
 afterEach(() => {

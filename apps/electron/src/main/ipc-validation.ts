@@ -11,6 +11,7 @@ import {
   connectionCallParamsSchema,
   type ConnectionCallParams,
 } from '@deepseek-ai/dsh-host-stdio-jsonrpc/protocol'
+import { isTrustedRendererUrl } from './runtime.ts'
 
 interface IpcSenderFacts {
   readonly sender: object
@@ -18,20 +19,16 @@ interface IpcSenderFacts {
   readonly senderFrame: object | null
   readonly mainFrame: object | null
   readonly senderFrameUrl: string | undefined
-  readonly rendererOrigin: string
+  readonly rendererUrl: string
 }
 
-/** Whether an IPC event came from the expected window's top-level renderer origin. */
+/** Whether an IPC event came from the expected window's top-level Renderer location. */
 export function isTrustedIpcSender(facts: IpcSenderFacts): boolean {
   if (facts.sender !== facts.expectedSender
     || facts.senderFrame === null
     || facts.senderFrame !== facts.mainFrame
     || facts.senderFrameUrl === undefined) return false
-  try {
-    return new URL(facts.senderFrameUrl).origin === facts.rendererOrigin
-  } catch {
-    return false
-  }
+  return isTrustedRendererUrl(facts.senderFrameUrl, facts.rendererUrl)
 }
 
 /** Validate one generic ApiProxy invocation and reject native-only methods. */

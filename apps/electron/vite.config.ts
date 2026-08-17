@@ -7,6 +7,7 @@ const source = (relative: string): string => fileURLToPath(new URL(relative, imp
 
 export default defineConfig({
   root: source('./'),
+  base: './',
   plugins: [tsconfigPaths({ projects: [source('../../tsconfig.base.client.json')] }), react()],
   resolve: {
     alias: [{ find: /^node:module$/, replacement: source('./src/renderer/node-module-stub.ts') }],

@@ -12,6 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 const APP_ROOT = fileURLToPath(new URL('..', import.meta.url))
 const REPOSITORY_ROOT = fileURLToPath(new URL('../../..', import.meta.url))
+const PACKAGED_EXECUTABLE = process.env.DSH_PACKAGED_ELECTRON
 const requireFromApp = createRequire(join(APP_ROOT, 'package.json'))
 
 async function installedElectronPath(): Promise<string> {
@@ -28,30 +29,43 @@ async function installedElectronPath(): Promise<string> {
 describe('electron desktop client', () => {
   let app: ElectronApplication
   let page: Page
-  let server: ViteDevServer
+  let server: ViteDevServer | undefined
   let dataRoot: string
 
   beforeAll(async () => {
     dataRoot = await mkdtemp(join(tmpdir(), 'dsh-electron-e2e-'))
-    server = await createServer({
-      configFile: join(APP_ROOT, 'vite.config.ts'),
-      logLevel: 'error',
-    })
-    await server.listen()
-    const rendererUrl = server.resolvedUrls?.local[0]
-    if (rendererUrl === undefined) throw new Error('electron test: Vite published no renderer URL')
-    app = await electron.launch({
-      executablePath: await installedElectronPath(),
-      args: [
+    let executablePath: string
+    let args: string[]
+    let developmentEnvironment: Record<string, string> = {}
+    if (PACKAGED_EXECUTABLE !== undefined) {
+      executablePath = PACKAGED_EXECUTABLE
+      args = [`--user-data-dir=${join(dataRoot, 'electron')}`]
+    } else {
+      server = await createServer({
+        configFile: join(APP_ROOT, 'vite.config.ts'),
+        logLevel: 'error',
+      })
+      await server.listen()
+      const rendererUrl = server.resolvedUrls?.local[0]
+      if (rendererUrl === undefined) throw new Error('electron test: Vite published no renderer URL')
+      executablePath = await installedElectronPath()
+      args = [
         `--user-data-dir=${join(dataRoot, 'electron')}`,
         join(APP_ROOT, 'lib/main.js'),
-      ],
-      cwd: REPOSITORY_ROOT,
-      env: {
-        ...process.env,
+      ]
+      developmentEnvironment = {
         DSH_ELECTRON_RENDERER_URL: rendererUrl,
         DSH_ELECTRON_NODE: process.execPath,
         DSH_REPOSITORY_ROOT: REPOSITORY_ROOT,
+      }
+    }
+    app = await electron.launch({
+      executablePath,
+      args,
+      cwd: REPOSITORY_ROOT,
+      env: {
+        ...process.env,
+        ...developmentEnvironment,
         DSH_HOME: dataRoot,
         DEEPSEEK_API_KEY: '',
         FORCE_COLOR: '0',
@@ -111,7 +125,7 @@ describe('electron desktop client', () => {
       }
     })
     expect(surface).toEqual({
-      process: 'object',
+      process: PACKAGED_EXECUTABLE === undefined ? 'object' : 'undefined',
       processCapabilities: {
         binding: 'undefined',
         dlopen: 'undefined',

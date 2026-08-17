@@ -2,5 +2,5 @@
 # side as of the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-08-16-electron-stdio-apiproxy-carrier.md
-2026-08-16-electron-stdio-apiproxy-carrier.md: 8e483d40e1009b7263c128fad47953d30ee5e30f
-2026-08-16-electron-stdio-apiproxy-carrier.zh.md: d1960f92e96ab07fea08237542a57acd4f010417
+2026-08-16-electron-stdio-apiproxy-carrier.md: a262c4c5063c552a6edee9e55fe1702b5da0365f
+2026-08-16-electron-stdio-apiproxy-carrier.zh.md: 0709174da28d14ec2106068c93a8fff244cf331e

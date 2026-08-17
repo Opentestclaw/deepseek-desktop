@@ -2,7 +2,6 @@
 
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { join } from 'node:path'
 import { EventEmitter } from 'node:events'
 import {
   DESKTOP_PROTOCOL_VERSION,
@@ -49,10 +48,12 @@ class ChildInputWriter {
   }
 }
 
-/** Configuration passed by the repository development launcher. */
+/** Executable, argv, and working directory for one backend generation. */
 export interface HarnessChildOptions {
-  readonly nodePath: string
-  readonly repositoryRoot: string
+  readonly executable: string
+  readonly args: readonly string[]
+  readonly cwd: string
+  readonly environment?: NodeJS.ProcessEnv
 }
 
 /** One running child generation. */
@@ -71,13 +72,12 @@ class JsonRpcChild extends EventEmitter {
   }
 
   async start(): Promise<InitializeResult> {
-    const cli = join(this.options.repositoryRoot, 'apps/cli/src/bin.ts')
     this.child = spawn(
-      this.options.nodePath,
-      ['--import', 'tsx/esm', cli, '--profile', 'desktop'],
+      this.options.executable,
+      this.options.args,
       {
-        cwd: this.options.repositoryRoot,
-        env: { ...process.env, FORCE_COLOR: '0' },
+        cwd: this.options.cwd,
+        env: { ...process.env, ...this.options.environment, FORCE_COLOR: '0' },
         stdio: ['pipe', 'pipe', 'pipe'],
         shell: false,
       },

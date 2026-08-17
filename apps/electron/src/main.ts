@@ -21,21 +21,19 @@ import {
   parseConnectionCall,
   parseNativeRequest,
 } from './main/ipc-validation.ts'
+import { isTrustedRendererUrl, resolveDesktopRuntime } from './main/runtime.ts'
 
-const rendererUrl = requiredEnvironment('DSH_ELECTRON_RENDERER_URL')
-const rendererOrigin = new URL(rendererUrl).origin
-const supervisor = new HarnessSupervisor({
-  nodePath: requiredEnvironment('DSH_ELECTRON_NODE'),
-  repositoryRoot: requiredEnvironment('DSH_REPOSITORY_ROOT'),
+const runtime = resolveDesktopRuntime({
+  appPath: app.getAppPath(),
+  cwd: process.cwd(),
+  environment: process.env,
+  executablePath: process.execPath,
+  isPackaged: app.isPackaged,
+  resourcesPath: process.resourcesPath,
 })
+const supervisor = new HarnessSupervisor(runtime.child)
 let window: BrowserWindow | undefined
 let quitting = false
-
-function requiredEnvironment(name: string): string {
-  const value = process.env[name]
-  if (value === undefined || value === '') throw new Error(`electron: missing ${name}`)
-  return value
-}
 
 function isTrustedSender(event: IpcMainEvent | IpcMainInvokeEvent): boolean {
   return window !== undefined && isTrustedIpcSender({
@@ -44,7 +42,7 @@ function isTrustedSender(event: IpcMainEvent | IpcMainInvokeEvent): boolean {
     senderFrame: event.senderFrame,
     mainFrame: event.sender.mainFrame,
     senderFrameUrl: event.senderFrame?.url,
-    rendererOrigin,
+    rendererUrl: runtime.rendererUrl,
   })
 }
 
@@ -127,11 +125,11 @@ function createWindow(): BrowserWindow {
     return { action: 'deny' }
   })
   created.webContents.on('will-navigate', (event, url) => {
-    if (new URL(url).origin === rendererOrigin) return
+    if (isTrustedRendererUrl(url, runtime.rendererUrl)) return
     event.preventDefault()
     if (isExternalUrl(url)) void shell.openExternal(url)
   })
-  void created.loadURL(rendererUrl)
+  void created.loadURL(runtime.rendererUrl)
   created.on('closed', () => { window = undefined })
   return created
 }

@@ -1,0 +1,16 @@
+{
+  "name": "@deepseek-ai/dsh-electron-runtime",
+  "description": "Dependency-only deploy root for the packaged Electron desktop backend",
+  "version": "0.1.0-rc.5",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@deepseek-ai/dsh": "workspace:^",
+    "@deepseek-ai/dsh-atomic-write": "workspace:^",
+    "@deepseek-ai/dsh-desktop-app": "workspace:^",
+    "@deepseek-ai/dsh-session-telemetry": "workspace:^",
+    "@deepseek-ai/dsh-session-title-llm": "workspace:^",
+    "@deepseek-ai/dsh-spill": "workspace:^",
+    "dsh-jsonrpc-agent-pkg": "workspace:*"
+  }
+}

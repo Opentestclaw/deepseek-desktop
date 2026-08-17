@@ -25,7 +25,7 @@ describe('Electron Main IPC validation', () => {
       senderFrame: frame,
       mainFrame: frame,
       senderFrameUrl: 'http://127.0.0.1:5173/settings',
-      rendererOrigin: 'http://127.0.0.1:5173',
+      rendererUrl: 'http://127.0.0.1:5173',
     }
     expect(isTrustedIpcSender(facts)).toBe(true)
     expect(isTrustedIpcSender({ ...facts, expectedSender: {} })).toBe(false)
