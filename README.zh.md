@@ -10,6 +10,14 @@ DeepSeek Harness（`dsh`）是由 [DeepSeek AI](https://deepseek.com) 开发的�
 
 DeepSeek Harness 目前处于 _开发者预览_ 阶段，正在快速迭代。**未来将出现破坏兼容性的变更。**
 
+<a id="dream-skin-themes"></a>
+
+## Dream Skin 主题
+
+本仓库在官方 DeepSeek Harness Web UI 基础上原生兼容 [Codex Dream Skin](https://github.com/Fei-Away/Codex-Dream-Skin) 皮肤包。打开**设置 → 通用设置 → 外观**，选择**导入 Dream Skin**，然后选取 ZIP 包即可。导入器同时支持 schema-version-1 简化包和正式 manifest 包；点击**恢复项目皮肤**可移除已导入的皮肤。所选皮肤仅保存在当前浏览器配置文件中，不会改写内置的浅色、深色或跟随系统偏好。
+
+导入的压缩包有严格的大小上限，并会在启动时重新校验。适配器会检查包结构、文本与图片 payload、正式 manifest 中的文件大小与 hash，以及一套有意收窄的 Safe CSS 词汇；它不验证发布者签名。精确行为和当前限制见[主题包参考](packages/client/ui-theme/README.zh.md)。
+
 <a id="run"></a>
 
 ## 运行
@@ -31,14 +39,20 @@ npx @deepseek-ai/dsh web
 如需从仓库源码运行：
 
 ```sh
-git clone https://github.com/deepseek-ai/deepseek-harness.git
-cd deepseek-harness
+git clone https://github.com/Opentestclaw/deepseek-desktop.git
+cd deepseek-desktop
 pnpm install
 pnpm run build
 pnpm dsh web
 ```
 
 `pnpm run build` 会准备仓库产物。`pnpm dsh web` 会直接使用这些已构建产物，不会重新构建。
+
+<a id="release-package"></a>
+
+### 发布安装包
+
+[GitHub Releases](https://github.com/Opentestclaw/deepseek-desktop/releases) 提供完整且经过项目校验的 npm tarball 集合及其 SHA-256 校验值，可用于本地或离线的包安装流程。这条基于官方同步的发布线运行 Harness Web UI，不包含仓库早期桌面原型中的 Electron DMG 或 Windows 安装程序。
 
 ## 社区与支持
 
