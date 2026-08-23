@@ -413,7 +413,7 @@ export function ChatView({
   }
 
   return (
-    <div className={css.root}>
+    <div className={css.root} data-ds-part="thread">
       <div ref={listRef} className={css.scroll}>
         <div ref={columnRef} className={css.column} data-chat-flow="">
           {openState === 'loading' && <div className={css.hint}>{t('chat.loadingHistory')}</div>}

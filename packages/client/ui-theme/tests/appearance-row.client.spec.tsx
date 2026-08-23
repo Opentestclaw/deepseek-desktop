@@ -17,6 +17,13 @@ const COPY: Record<string, string> = {
   'appearance.light': 'Light',
   'appearance.dark': 'Dark',
   'appearance.system': 'System',
+  'appearance.dream.title': 'Dream Skin',
+  'appearance.dream.default': 'Using default',
+  'appearance.dream.active': 'Active: Aurora',
+  'appearance.dream.import': 'Import ZIP',
+  'appearance.dream.importing': 'Importing',
+  'appearance.dream.restore': 'Restore default',
+  'appearance.dream.invalid': 'Import failed',
 }
 
 /** Empty global standard-kit hooks (the row reads neither). */
@@ -33,11 +40,14 @@ function emptyWorkspaces() {
   return bindSnapshotSelector(store)
 }
 
-function mount(preference: ThemePreference = 'system') {
+function mount(preference: ThemePreference = 'system', dreamSkinName: string | null = null) {
   // Real store instance — the sanctioned zero-machinery path for tests.
   const store = createAppearanceRowStore().create()
-  store.actions.sync(preference, 0)
+  store.actions.syncTheme(preference, 0)
+  store.actions.syncDreamSkin(dreamSkinName, 0)
   const setTheme = vi.fn()
+  const importDreamSkin = vi.fn(async () => {})
+  const clearDreamSkin = vi.fn(async () => {})
   const props: AppearanceRowComponentProps = {
     useSessions: emptySessions(),
     useWorkspaces: emptyWorkspaces(),
@@ -45,9 +55,16 @@ function mount(preference: ThemePreference = 'system') {
     actions: store.actions,
     t: (key: string) => COPY[key] ?? key,
     setTheme,
+    importDreamSkin,
+    clearDreamSkin,
   }
-  render(<AppearanceRow {...props} />)
-  return { store, setTheme }
+  const rendered = render(<AppearanceRow {...props} />)
+  return { store, setTheme, importDreamSkin, clearDreamSkin, ...rendered }
+}
+
+function file(bytes: readonly number[], name = 'aurora.zip'): File {
+  const buffer = Uint8Array.from(bytes).buffer
+  return { name, size: buffer.byteLength, arrayBuffer: vi.fn(async () => buffer) } as unknown as File
 }
 
 const pressed = (name: RegExp): string | null =>
@@ -68,8 +85,75 @@ describe('AppearanceRow', () => {
     expect(b.setTheme).toHaveBeenCalledWith('light')
     // No store write yet: selection is unchanged.
     expect(pressed(/Dark/)).toBe('true')
-    act(() => { b.store.actions.sync('light', 1) })
+    act(() => { b.store.actions.syncTheme('light', 1) })
     expect(pressed(/Light/)).toBe('true')
     expect(pressed(/Dark/)).toBe('false')
+  })
+
+  it('shows the selected Dream Skin and restores it through the injected action', async () => {
+    const b = mount('system', 'Aurora')
+    expect(screen.getByText('Active: Aurora')).toBeDefined()
+    fireEvent.click(screen.getByRole('button', { name: 'Restore default' }))
+    await vi.waitFor(() => { expect(b.clearDreamSkin).toHaveBeenCalledOnce() })
+  })
+
+  it('opens the file control and imports its bytes while showing busy state', async () => {
+    let finish!: () => void
+    const pending = new Promise<void>((resolve) => { finish = resolve })
+    const b = mount('system', 'Aurora')
+    b.importDreamSkin.mockReturnValueOnce(pending)
+    const input = screen.getByLabelText('Import ZIP', { selector: 'input' }) as HTMLInputElement
+    const click = vi.spyOn(input, 'click')
+    fireEvent.click(screen.getByRole('button', { name: 'Import ZIP' }))
+    expect(click).toHaveBeenCalledOnce()
+
+    fireEvent.change(input, { target: { files: [file([1, 2, 3])] } })
+    await screen.findByText('Importing')
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Restore default' }).disabled).toBe(true)
+    finish()
+    await vi.waitFor(() => {
+      expect(b.importDreamSkin).toHaveBeenCalledWith({ name: 'aurora.zip', base64: 'AQID' })
+      expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Import ZIP' }).disabled).toBe(false)
+    })
+    expect(input.value).toBe('')
+  })
+
+  it('ignores an empty picker and reports oversized or rejected packages', async () => {
+    const b = mount()
+    const input = screen.getByLabelText('Import ZIP', { selector: 'input' })
+    fireEvent.change(input, { target: { files: null } })
+    expect(b.importDreamSkin).not.toHaveBeenCalled()
+
+    fireEvent.change(input, {
+      target: { files: [{ name: 'huge.zip', size: 32 * 1024 * 1024 + 1 }] },
+    })
+    await screen.findByRole('alert')
+    expect(screen.getByText('Import failed')).toBeDefined()
+    expect(b.importDreamSkin).not.toHaveBeenCalled()
+
+    b.importDreamSkin.mockRejectedValueOnce(new Error('invalid package'))
+    fireEvent.change(input, { target: { files: [file([])] } })
+    await vi.waitFor(() => { expect(b.importDreamSkin).toHaveBeenCalledOnce() })
+    expect(screen.getByRole('alert').textContent).toBe('Import failed')
+  })
+
+  it('reports restore failures and tolerates unmount while an import settles', async () => {
+    const failed = mount('system', 'Aurora')
+    failed.clearDreamSkin.mockRejectedValueOnce(new Error('storage failed'))
+    fireEvent.click(screen.getByRole('button', { name: 'Restore default' }))
+    await screen.findByRole('alert')
+    failed.unmount()
+
+    let finish!: () => void
+    const pending = new Promise<void>((resolve) => { finish = resolve })
+    const unmounted = mount()
+    unmounted.importDreamSkin.mockReturnValueOnce(pending)
+    fireEvent.change(screen.getByLabelText('Import ZIP', { selector: 'input' }), {
+      target: { files: [file([1])] },
+    })
+    await vi.waitFor(() => { expect(unmounted.importDreamSkin).toHaveBeenCalledOnce() })
+    unmounted.unmount()
+    finish()
+    await pending
   })
 })

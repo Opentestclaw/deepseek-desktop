@@ -1,0 +1,29 @@
+/* Dream Skin background bridge. The presenter enables it on body only after
+ * validating a package; the default project theme therefore keeps its exact
+ * existing cascade and paint path. */
+
+body[data-dream-skin='active'] {
+  background-color: var(--ds-theme-color-background);
+  background-image:
+    linear-gradient(
+      color-mix(in srgb, var(--ds-theme-color-background) 14%, transparent),
+      color-mix(in srgb, var(--ds-theme-color-background) 14%, transparent)
+    ),
+    var(--dsh-dream-skin-image);
+  background-position: center, var(--ds-theme-image-focus-x) var(--ds-theme-image-focus-y);
+  background-size: cover;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+}
+
+body[data-dream-skin='active'] #root,
+body[data-dream-skin='active'] [data-ds-part='app-shell'] {
+  background: transparent;
+}
+
+body[data-dream-skin='active'] [data-ds-part='sidebar'],
+body[data-dream-skin='active'] [data-ds-part='main'],
+body[data-dream-skin='active'] [data-ds-part='composer'],
+body[data-dream-skin='active'] [data-ds-part='dialog'] {
+  backdrop-filter: blur(var(--ds-theme-surface-blur));
+}

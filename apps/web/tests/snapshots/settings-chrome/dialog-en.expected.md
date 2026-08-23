@@ -39,6 +39,8 @@
   - button "System" [pressed]:
     - img
     - text: System
+  - text: Dream Skin Using the project default skin
+  - button "Import ZIP"
   - text: Enter behavior while busy Busy only; Cmd/Ctrl+Enter uses the other behavior
   - button "Queue":
     - text: Queue

@@ -55,3 +55,83 @@
   background: var(--dsw-alias-bg-module-platform);
   border-color: var(--dsw-static-neutral-bluish-400);
 }
+
+.dreamSkinRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  margin-top: 8px;
+}
+
+.dreamSkinCopy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dreamSkinLabel {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--dsw-alias-label-primary);
+}
+
+.dreamSkinStatus {
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.error {
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.dreamSkinActions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.importButton,
+.secondaryButton {
+  min-height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.importButton {
+  border-color: var(--dsw-alias-brand-primary);
+  color: var(--dsw-alias-label-primary-inverted);
+  background: var(--dsw-alias-brand-primary);
+}
+
+.secondaryButton {
+  color: var(--dsw-alias-label-primary);
+  background: transparent;
+}
+
+.importButton:disabled,
+.secondaryButton:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.fileInput {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .dreamSkinRow {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}

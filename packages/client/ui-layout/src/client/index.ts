@@ -146,10 +146,16 @@ export function apply(ctx: ClientContext): void {
   // state through the getter once, then event-driven only; no React path.
   ctx.effect(() => {
     const presenter = new ThemePresenter()
-    presenter.apply(ctx.theme.getTheme())
-    const off = ctx.on('theme/change', (snapshot) => { presenter.apply(snapshot) })
+    presenter.apply(ctx.theme.getTheme(), ctx.theme.getDreamSkin().active)
+    const offTheme = ctx.on('theme/change', (snapshot) => {
+      presenter.apply(snapshot, ctx.theme.getDreamSkin().active)
+    })
+    const offDreamSkin = ctx.on('theme/dream-skin-change', (snapshot) => {
+      presenter.apply(ctx.theme.getTheme(), snapshot.active)
+    })
     return () => {
-      off()
+      offTheme()
+      offDreamSkin()
       presenter.dispose()
     }
   }, 'ui-layout: theme presenter')
