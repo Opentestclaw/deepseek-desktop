@@ -20,6 +20,8 @@ import type { AppearanceRowInjected } from './AppearanceRow.tsx'
 import { AppearanceRow } from './AppearanceRow.tsx'
 import type { FontSizeRowInjected } from './FontSizeRow.tsx'
 import { FontSizeRow } from './FontSizeRow.tsx'
+import { createDreamSkinStorage, type DreamSkinStorage } from './dream-skin-storage.ts'
+import { parseDreamSkinPackage, type DreamSkinPackageInput, type DreamSkinTheme } from './dream-skin.ts'
 import { createAppearanceRowStore, createFontSizeRowStore } from './settings-store.ts'
 import { installThemeStyles } from './styles.ts'
 import { en, zh, type ThemeKey } from './locales.ts'
@@ -32,6 +34,8 @@ import {
 export type { AppearanceRowComponentProps, AppearanceRowInjected } from './AppearanceRow.tsx'
 export type { FontSizeRowComponentProps, FontSizeRowInjected } from './FontSizeRow.tsx'
 export type { AppearanceRowState, FontSizeRowState } from './settings-store.ts'
+export type { DreamSkinColors, DreamSkinPackageInput, DreamSkinTheme } from './dream-skin.ts'
+export type { DreamSkinStorage } from './dream-skin-storage.ts'
 export type { ThemeKey } from './locales.ts'
 export type { ThemePreference, ThemeSettings } from '../theme-settings.ts'
 
@@ -94,6 +98,14 @@ export interface ThemeSnapshot {
   revision: number
 }
 
+/** Immutable renderer-local Dream Skin selection. */
+export interface DreamSkinSnapshot {
+  /** Selected package, or null for the project default skin. */
+  active: DreamSkinTheme | null
+  /** Monotonic selection counter. */
+  revision: number
+}
+
 /** One theme token exposed to pre-definition Cordis inspection. */
 export interface ThemeTokenInspection {
   /** Token name accepted by {@link ThemeService.overrideTokens}. */
@@ -120,6 +132,12 @@ declare module '@deepseek-ai/cordis' {
      * @mode emit
      */
     'theme/change'(snapshot: ThemeSnapshot): void
+    /**
+     * Renderer-local Dream Skin selection changed.
+     * @param snapshot - Current immutable Dream Skin snapshot.
+     * @mode emit
+     */
+    'theme/dream-skin-change'(snapshot: DreamSkinSnapshot): void
   }
 }
 
@@ -164,6 +182,12 @@ export class ThemeRuntime {
   private revision = 0
   private snapshot: ThemeSnapshot
   private readonly media: MediaQueryList | undefined
+  private readonly dreamSkinStorage: DreamSkinStorage
+  private dreamSkin: DreamSkinTheme | null = null
+  private dreamSkinRevision = 0
+  private dreamSkinSnapshot: DreamSkinSnapshot = Object.freeze({ active: null, revision: 0 })
+  private dreamSkinQueue: Promise<void> = Promise.resolve()
+  private disposed = false
   /** Override layers by source; seq (monotonic) is the stacking order. */
   private readonly overrides = new Map<string, { seq: number; tokens: ThemeTokenOverrides }>()
   private overrideSeq = 0
@@ -172,10 +196,16 @@ export class ThemeRuntime {
    * @param ctx - owning context (change events are emitted on it; the
    * media-query and scope listeners are released through ctx.effect on dispose).
    * @param host - durable preference scope owned by the same plugin.
+   * @param dreamSkinStorage - renderer-local package storage; injectable for tests.
    */
-  constructor(ctx: ClientContext, host: SettingsScope<ThemeSettings>) {
+  constructor(
+    ctx: ClientContext,
+    host: SettingsScope<ThemeSettings>,
+    dreamSkinStorage: DreamSkinStorage = createDreamSkinStorage(),
+  ) {
     this.ctx = ctx
     this.host = host
+    this.dreamSkinStorage = dreamSkinStorage
     this.preference = DEFAULT_PREFERENCE
     // Non-browser runs (node e2e booting the client tree) have no matchMedia.
     this.media = typeof matchMedia === 'undefined' ? undefined : matchMedia('(prefers-color-scheme: dark)')
@@ -192,7 +222,19 @@ export class ThemeRuntime {
       }, 'ui-theme: prefers-color-scheme listener')
     }
     ctx.effect(() => host.subscribe(() => { this.adopt() }), 'ui-theme: settings scope adoption')
+    ctx.effect(() => () => { this.disposed = true }, 'ui-theme: Dream Skin lifecycle')
     this.adopt()
+    void this.enqueueDreamSkin(async () => {
+      const stored = await this.dreamSkinStorage.load()
+      if (stored === null || this.disposed) return
+      const theme = await parseDreamSkinPackage(stored)
+      // oxlint-disable-next-line typescript/no-unnecessary-condition -- disposal can race the awaited parser.
+      if (this.disposed) return
+      this.dreamSkin = theme
+      this.publishDreamSkin()
+    }).catch(() => {
+      // A failed renderer-local read leaves the default skin active; explicit imports still report failures.
+    })
   }
 
   /**
@@ -201,6 +243,14 @@ export class ThemeRuntime {
    */
   getTheme(): ThemeSnapshot {
     return this.snapshot
+  }
+
+  /**
+   * Read the selected renderer-local Dream Skin package.
+   * @returns the current selection snapshot (stable until the next change).
+   */
+  getDreamSkin(): DreamSkinSnapshot {
+    return this.dreamSkinSnapshot
   }
 
   /**
@@ -252,6 +302,31 @@ export class ThemeRuntime {
     this.fontSize = px
     void this.host.set(FONT_SIZE_FIELD, px)
     this.publish()
+  }
+
+  /**
+   * Validate, persist, and select one Codex Dream Skin ZIP.
+   * @param input - JSON-compatible file name and base64 ZIP bytes from the settings component.
+   * @returns when the selected package has been durably replaced and published.
+   */
+  async importDreamSkin(input: DreamSkinPackageInput): Promise<void> {
+    await this.enqueueDreamSkin(async () => {
+      const theme = await parseDreamSkinPackage(input)
+      await this.dreamSkinStorage.save(input)
+      if (this.disposed) return
+      this.dreamSkin = theme
+      this.publishDreamSkin()
+    })
+  }
+
+  /** Remove the selected Dream Skin package and restore the base theme. */
+  async clearDreamSkin(): Promise<void> {
+    await this.enqueueDreamSkin(async () => {
+      await this.dreamSkinStorage.clear()
+      if (this.disposed || this.dreamSkin === null) return
+      this.dreamSkin = null
+      this.publishDreamSkin()
+    })
   }
 
   /** Adopt the scope's accepted durable preference without writing it back. */
@@ -334,6 +409,14 @@ export class ThemeRuntime {
     })
   }
 
+  private async enqueueDreamSkin(task: () => Promise<void>): Promise<void> {
+    const result = this.dreamSkinQueue.then(task, task)
+    this.dreamSkinQueue = result.catch(() => {
+      // The queue absorbs an operation failure so a later import or clear can still run.
+    })
+    await result
+  }
+
   /**
    * Fold the override layers into the active definition: seq order, later
    * layers win per-token, each value picked for the active color scheme (the
@@ -355,6 +438,12 @@ export class ThemeRuntime {
     this.revision += 1
     this.snapshot = this.buildSnapshot()
     this.ctx.emit('theme/change', this.snapshot)
+  }
+
+  private publishDreamSkin(): void {
+    this.dreamSkinRevision += 1
+    this.dreamSkinSnapshot = Object.freeze({ active: this.dreamSkin, revision: this.dreamSkinRevision })
+    this.ctx.emit('theme/dream-skin-change', this.dreamSkinSnapshot)
   }
 }
 
@@ -437,18 +526,31 @@ export function apply(ctx: ClientContext): void {
   let bound: BoundActions<typeof store> | undefined
   const fontSizeStore = createFontSizeRowStore()
   let fontSizeBound: BoundActions<typeof fontSizeStore> | undefined
-  const sync = (snapshot: ThemeSnapshot): void => {
-    bound?.sync(snapshot.preference, snapshot.revision)
+  const syncTheme = (snapshot: ThemeSnapshot): void => {
+    bound?.syncTheme(snapshot.preference, snapshot.revision)
+  }
+  const syncFontSize = (snapshot: ThemeSnapshot): void => {
     fontSizeBound?.sync(snapshot.fontSize, snapshot.revision)
   }
+  const sync = (snapshot: ThemeSnapshot): void => {
+    syncTheme(snapshot)
+    syncFontSize(snapshot)
+  }
+  const syncDreamSkin = (snapshot: DreamSkinSnapshot): void => {
+    bound?.syncDreamSkin(snapshot.active?.name ?? null, snapshot.revision)
+  }
   ctx.on('theme/change', sync)
+  ctx.on('theme/dream-skin-change', syncDreamSkin)
   const injected = (actions: BoundActions<typeof store>): AppearanceRowInjected => {
     bound = actions
     // Re-sync from the getter so no event is lost between registration and
     // first render (the store's revision guard drops stale duplicates).
-    sync(theme.getTheme())
+    syncTheme(theme.getTheme())
+    syncDreamSkin(theme.getDreamSkin())
     return {
       setTheme: (id) => { theme.setTheme(id) },
+      importDreamSkin: async (input) => { await theme.importDreamSkin(input) },
+      clearDreamSkin: async () => { await theme.clearDreamSkin() },
     }
   }
   ctx.slots.inject('settings.general.item', () => ctx.slots.register({
@@ -462,7 +564,7 @@ export function apply(ctx: ClientContext): void {
 
   const fontSizeInjected = (actions: BoundActions<typeof fontSizeStore>): FontSizeRowInjected => {
     fontSizeBound = actions
-    sync(theme.getTheme())
+    syncFontSize(theme.getTheme())
     return {
       setFontSize: (px) => { theme.setFontSize(px) },
     }

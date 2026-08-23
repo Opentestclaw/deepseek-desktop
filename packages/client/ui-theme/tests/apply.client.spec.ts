@@ -132,6 +132,8 @@ describe('ui-theme apply', () => {
     face.setTheme('system')
     expect(theme.getTheme().preference).toBe('system')
     expect(instance.getSnapshot().preference).toBe('system')
+    await expect(face.importDreamSkin({ name: 'invalid.zip', base64: '%' })).rejects.toThrow('编码无效')
+    await face.clearDreamSkin()
     await vi.waitFor(() => { expect(b.mutate).toHaveBeenCalledTimes(2) })
   })
 

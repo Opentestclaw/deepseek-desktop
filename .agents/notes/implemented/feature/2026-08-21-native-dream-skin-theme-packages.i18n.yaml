@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
+# side as of the last confirmed-consistent state. Both languages carry equal authority;
+# after editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-08-21-native-dream-skin-theme-packages.md
+2026-08-21-native-dream-skin-theme-packages.md: 097430b64cf3770d6f41810e9b5f2137851e5e78
+2026-08-21-native-dream-skin-theme-packages.zh.md: 0105cb8c171cd639f05690b52527d67b04785f20

@@ -14,6 +14,7 @@ import type { Browser, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import { join } from 'node:path'
+import { strToU8, zipSync } from 'fflate'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import {
   acknowledgeReloadConnectionLoss, assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
@@ -444,6 +445,55 @@ describe('web e2e: settings modal and General preferences', () => {
     await reloaded.getByRole('button', { name: 'Compact', exact: true }).waitFor({ timeout: 10_000 })
     await expect.poll(async () => readFile(join(scaffold.harnessHome, 'settings.yaml'), 'utf8'), { timeout: 5_000 })
       .toMatch(/ui-chat:\n\s+transcriptView: compact/)
+    await page.keyboard.press('Escape')
+    expect(tripwire.pageErrors).toEqual([])
+  }, 90_000)
+
+  it('imports, reloads, and restores a Codex Dream Skin package', async () => {
+    onTestFailed(() => saveFailureShot(page, 'web-e2e-settings-dream-skin'))
+    const theme = {
+      schemaVersion: 1,
+      id: 'e2e.aurora',
+      name: 'E2E Aurora',
+      image: 'background.png',
+      appearance: 'dark',
+      colors: {
+        background: '#101827', panel: '#172033', panelAlt: '#22304a', accent: '#789cff',
+        accentAlt: '#a78bfa', secondary: '#60a5fa', highlight: '#fbbf24', text: '#f8fafc',
+        muted: '#cbd5e1', line: '#64748b',
+      },
+    }
+    const zip = zipSync({
+      'theme.json': strToU8(JSON.stringify(theme)),
+      'theme.css': strToU8('[data-ds-part="composer"] { border-color: var(--ds-theme-color-accent); }'),
+      'background.png': Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]),
+    })
+
+    await page.getByRole('button', { name: '设置', exact: true }).click()
+    let dialog = page.getByRole('dialog', { name: '设置' })
+    await dialog.locator('input[type="file"]').setInputFiles({
+      name: 'e2e-aurora.zip',
+      mimeType: 'application/zip',
+      buffer: Buffer.from(zip),
+    })
+    await expect.poll(() => dialog.getByText('当前使用：E2E Aurora', { exact: true }).count(), { timeout: 10_000 }).toBe(1)
+    await expect.poll(() => page.evaluate(() => ({
+      root: document.documentElement.getAttribute('data-dream-skin'),
+      body: document.body.getAttribute('data-dream-skin'),
+      accent: document.body.style.getPropertyValue('--ds-theme-color-accent'),
+    })), { timeout: 10_000 }).toEqual({ root: 'active', body: 'active', accent: '#789cff' })
+
+    const warningStart = tripwire.warnings.length
+    await page.keyboard.press('Escape')
+    await page.reload({ waitUntil: 'load' })
+    await page.waitForSelector('[data-dream-skin="active"]', { timeout: 30_000 })
+    acknowledgeReloadConnectionLoss(tripwire, warningStart)
+    await page.getByRole('button', { name: '设置', exact: true }).click()
+    dialog = page.getByRole('dialog', { name: '设置' })
+    await dialog.getByRole('button', { name: '恢复默认' }).click()
+    await expect.poll(() => page.evaluate(() => document.documentElement.hasAttribute('data-dream-skin')), {
+      timeout: 10_000,
+    }).toBe(false)
     await page.keyboard.press('Escape')
     expect(tripwire.pageErrors).toEqual([])
   }, 90_000)

@@ -131,6 +131,7 @@ export function SidebarRoot({
         collapsed && wide && css.fading, !pointerInside && css.quietBars,
       )}
       style={wide ? { width: collapsed ? lastWideWidth.current : width } : undefined}
+      data-ds-part="sidebar"
       onPointerEnter={() => {
         cancelLinger()
         setPointerInside(true)

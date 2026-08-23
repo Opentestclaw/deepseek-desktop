@@ -1,5 +1,5 @@
 ---
-description: "Theme and content-font-size settings for the dsh web client: --dsw-* token stylesheets, ThemeRuntime state, General settings rows, and the pre-plugin bootstrap."
+description: "Theme, Dream Skin, and content-font-size settings for the dsh web client: --dsw-* token stylesheets, ThemeRuntime state, General settings rows, and the pre-plugin bootstrap."
 kind: "package-reference"
 ---
 
@@ -10,6 +10,8 @@ English | [中文](README.zh.md)
 ## Summary
 
 `dsh-client-ui-theme` lets Web GUI users choose `light`, `dark`, or `system` and set conversation content text from 12 to 17 px in Settings. A loopback client stores both values in the `ui-theme` settings namespace, which the local provider persists in `$DSH_HOME/settings.yaml` by default. The plugin resolves `system` through `prefers-color-scheme` and publishes immutable `ThemeSnapshot`s; ui-layout applies each snapshot to the document. The package also ships the `--dsw-*` token stylesheets and injects a synchronous bootstrap so the selected palette and font size apply before the shell loads. Third-party themes can register alias-token overrides through `ctx.theme`.
+
+The Appearance row also imports one [Codex Dream Skin](https://github.com/Fei-Away/Codex-Dream-Skin) ZIP or restores the project skin. The browser accepts the schema-version-1 simplified package and official manifest package at the ZIP root or inside one top-level directory; it bounds archive expansion, validates text, JSON, raster signatures, manifest sizes and hashes, and compiles only registered Safe CSS selectors, states, properties, variables, and values. The validated ZIP stays in renderer-local IndexedDB and is parsed again at startup. Dream Skin does not rewrite the Host-backed light/dark/system preference. `ui-layout` remains the only DOM writer: its presenter applies package tokens, artwork, root attributes, and one validated style node, then retracts every owned write on restore or disposal. The [Dream Skin decision](../../../.agents/notes/implemented/feature/2026-08-21-native-dream-skin-theme-packages.md) owns the security and persistence trade-offs.
 
 ## Table of Contents
 
@@ -25,11 +27,11 @@ English | [中文](README.zh.md)
 <a id="use-this-package"></a>
 ## Use this package
 
-Users switch the color scheme and content font size from two rows in Settings (General section); both choices persist across restarts on a loopback browser. Feature plugins consume the current snapshot through `ctx.theme` and read the `--dsw-*` tokens in CSS; they do not manage theme state themselves.
+Users switch the color scheme, import or restore a Dream Skin package, and set the content font size from Settings (General section). The color-scheme and font-size choices persist across restarts on a loopback browser; the Dream Skin selection persists in the browser profile. Feature plugins consume the current snapshot through `ctx.theme` and read the `--dsw-*` tokens in CSS; they do not manage theme state themselves.
 
 ### Appearance and font size
 
-The plugin registers Appearance preference cubes and a font-size stepper in the General section. The stepper accepts integer values from 12 through 17 px and defaults to 14 px. It changes conversation headings and base text by the same increment, including the user bubble and composer draft; flow-row titles, summaries, and tables follow one step under the body size, while small text and code keep fixed sizes. Each accepted change writes through the Host settings API. Rapid changes serialize in gesture order with namespace revisions, and a rejected latest write reloads the durable values. Non-loopback pages keep both choices process-local.
+The plugin registers Appearance preference cubes with Dream Skin import controls and a separate font-size stepper in the General section. A validated Dream Skin package layers renderer-local artwork, colors, and Safe CSS over the selected base palette without changing the light/dark/system preference. The stepper accepts integer values from 12 through 17 px and defaults to 14 px. It changes conversation headings and base text by the same increment, including the user bubble and composer draft; flow-row titles, summaries, and tables follow one step under the body size, while small text and code keep fixed sizes. Each accepted palette or font-size change writes through the Host settings API. Rapid changes serialize in gesture order with namespace revisions, and a rejected latest write reloads the durable values. Non-loopback pages keep those Host-backed choices process-local.
 
 ### Registering a theme
 
@@ -51,7 +53,7 @@ The service owns theme and font-size state and publishes snapshots. The ui-layou
 
 ### Stylesheets
 
-`src/styles/` holds five sheets imported in order by ui-theme's dynamic client entry: `base.css`, `design-platform.css`, `scrollbar.css`, `gradient-shadow-text.css`, and `shiki.css`. The client bundle compiles and injects them as plugin-owned global styles, so unload and HMR remove them with ui-theme. `scrollbar.css` is the sole consumer of the `--dsw-alias-scrollbar-*` tokens and must follow `design-platform.css`, which declares them.
+`src/styles/` holds six sheets imported in order by ui-theme's dynamic client entry: `base.css`, `design-platform.css`, `scrollbar.css`, `gradient-shadow-text.css`, `shiki.css`, and `dream-skin.css`. The client bundle compiles and injects them as plugin-owned global styles, so unload and HMR remove them with ui-theme. `scrollbar.css` is the sole consumer of the `--dsw-alias-scrollbar-*` tokens and must follow `design-platform.css`, which declares them. `dream-skin.css` remains inert until the presenter marks a validated package active.
 
 `gradient-shadow-text.css` derives `--dsh-content-font-delta` from `--dsh-content-font-size` and shifts the Markdown heading and base-text ladder by that increment. It also derives the secondary tier `--dsh-content-font-size-secondary` (setting −1 at ≤14, setting −2 above; 13px at the default) with its own `--dsh-content-font-delta-secondary` for the table variants and the flow rows one step under the body. Dense small and code variants stay fixed. Outside the ladder, the user bubble and composer draft read the body pair directly, and flow-row titles and summaries read the secondary pair.
 
@@ -61,7 +63,7 @@ The service owns theme and font-size state and publishes snapshots. The ui-layou
 
 ### Preference persistence
 
-The service provides itself immediately with the schema defaults on a loopback browser, then loads the `ui-theme` namespace and writes each accepted theme or font-size change through the Host settings API. Pushed settings changes and reconnects refetch the namespace. Non-loopback pages do not create that Host-backed scope. The persistence boundary is owned by the [Host-backed preferences note](../../../.agents/notes/implemented/bug-fix/2026-08-06-host-backed-web-preferences.md).
+The service provides itself immediately with the schema defaults on a loopback browser, then loads the `ui-theme` namespace and writes each accepted theme or font-size change through the Host settings API. Pushed settings changes and reconnects refetch the namespace. Non-loopback pages do not create that Host-backed scope. The Dream Skin ZIP remains separate in renderer-local IndexedDB and is parsed again before publication at startup. The Host persistence boundary is owned by the [Host-backed preferences note](../../../.agents/notes/implemented/bug-fix/2026-08-06-host-backed-web-preferences.md); the renderer-local boundary is owned by the [Dream Skin decision](../../../.agents/notes/implemented/feature/2026-08-21-native-dream-skin-theme-packages.md).
 
 </details>
 
@@ -77,6 +79,7 @@ These pages cover the layout presenter, the token consumers, and the styling rul
 - [ui-conversation](../ui-conversation/README.md) — a consumer of `--dsh-scrollbar-width` for the composer seat.
 - [Web styling](../../../docs/web-styling.md) — the authoritative styling rules for web client components.
 - [Host-backed preferences](../../../.agents/notes/implemented/bug-fix/2026-08-06-host-backed-web-preferences.md) — the persistence boundary decision.
+- [Dream Skin packages](../../../.agents/notes/implemented/feature/2026-08-21-native-dream-skin-theme-packages.md) — the package validation, renderer storage, and DOM ownership decision.
 
 -----
 
@@ -98,6 +101,8 @@ These limits define the theme extension surface and the color authority; they ar
 
 - **Third-party themes are an extension point, not a product** — registering one means overriding same-named alias variables; no validation exists that an override set is complete.
 - **The token sheets are the sole color authority** — values absent from the design system are deliberately not appended; the nearest semantic token wins, and design-owner-approved additions enter as a static step plus a semantic alias in the same change.
+- **Dream Skin verifies payload integrity, not publisher identity** — official manifest sizes and SHA-256 values are enforced, while `manifest.sig` and the upstream theme-library trust interface remain unsupported.
+- **Safe CSS is deliberately narrow** — packages using selectors, states, properties, variables, or functions added by a future upstream schema are rejected until this adapter adopts and tests them.
 
 <a id="dev-note"></a>
 ### Dev Note

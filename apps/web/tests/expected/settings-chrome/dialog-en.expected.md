@@ -35,6 +35,8 @@
   - button "System" [pressed]:
     - img
     - text: System
+  - text: Dream Skin Using the project default skin
+  - button "Import ZIP"
   - text: Font size Only affects conversation content 14
   - button "Increase font size":
     - img

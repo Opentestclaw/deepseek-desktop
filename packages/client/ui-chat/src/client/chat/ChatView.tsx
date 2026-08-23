@@ -718,7 +718,7 @@ export function ChatView({
   }, [loadingOlder, loadThrough])
 
   return (
-    <div className={css.root}>
+    <div className={css.root} data-ds-part="thread">
       <div ref={listRef} className={css.scroll}>
         <TurnNavigator
           items={railItems}

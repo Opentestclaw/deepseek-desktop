@@ -10,13 +10,18 @@ import { DEFAULT_FONT_SIZE, type ThemePreference } from '../theme-settings.ts'
 export interface AppearanceRowState {
   /** Persisted preference (selection state reads this, never the resolved active theme). */
   preference: ThemePreference
-  /** Service revision; -1 until first sync so revision 0 lands as a change. */
-  revision: number
+  /** Selected Dream Skin display name, or null for the base project theme. */
+  dreamSkinName: string | null
+  /** Base-theme revision; -1 until first sync so revision 0 lands as a change. */
+  themeRevision: number
+  /** Dream Skin revision; -1 until first sync. */
+  dreamSkinRevision: number
 }
 
 /** Declared action shape giving the exported factory a stable return type. */
 type AppearanceRowActions = {
-  sync: (draft: AppearanceRowState, preference: ThemePreference, revision: number) => void
+  syncTheme: (draft: AppearanceRowState, preference: ThemePreference, revision: number) => void
+  syncDreamSkin: (draft: AppearanceRowState, dreamSkinName: string | null, revision: number) => void
 }
 
 /**
@@ -25,12 +30,19 @@ type AppearanceRowActions = {
  */
 export function createAppearanceRowStore(): EngineStoreHandle<AppearanceRowState, AppearanceRowActions> {
   return defineStore({
-    init: (): AppearanceRowState => ({ preference: 'system', revision: -1 }),
+    init: (): AppearanceRowState => ({
+      preference: 'system', dreamSkinName: null, themeRevision: -1, dreamSkinRevision: -1,
+    }),
     actions: {
-      sync: (d, preference: ThemePreference, revision: number) => {
-        if (revision <= d.revision) return
+      syncTheme: (d, preference: ThemePreference, revision: number) => {
+        if (revision <= d.themeRevision) return
         d.preference = preference
-        d.revision = revision
+        d.themeRevision = revision
+      },
+      syncDreamSkin: (d, dreamSkinName: string | null, revision: number) => {
+        if (revision <= d.dreamSkinRevision) return
+        d.dreamSkinName = dreamSkinName
+        d.dreamSkinRevision = revision
       },
     },
   })

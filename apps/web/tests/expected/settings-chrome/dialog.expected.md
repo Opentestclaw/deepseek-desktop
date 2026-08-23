@@ -35,6 +35,8 @@
   - button "跟随系统" [pressed]:
     - img
     - text: 跟随系统
+  - text: Dream Skin 皮肤 当前使用项目默认皮肤
+  - button "导入 ZIP"
   - text: 字号大小 仅影响会话内容的字号 14
   - button "增大字号":
     - img

@@ -1,5 +1,5 @@
 ---
-description: "dsh Web 客户端的主题与正文字号设置：--dsw-* token 样式表、ThemeRuntime 状态、「通用」设置行与插件前引导。"
+description: "dsh Web 客户端的主题、Dream Skin 与正文字号设置：--dsw-* token 样式表、ThemeRuntime 状态、「通用」设置行与插件前引导。"
 kind: "package-reference"
 ---
 
@@ -10,6 +10,8 @@ kind: "package-reference"
 ## 概述
 
 `dsh-client-ui-theme` 让 Web GUI 用户在设置中选择 `light`、`dark` 或 `system`，并把会话正文字号设为 12 至 17 px。回环客户端把两个值存入 `ui-theme` 设置命名空间，本地提供方默认将其持久化到 `$DSH_HOME/settings.yaml`。插件通过 `prefers-color-scheme` 解析 `system` 并发布不可变的 `ThemeSnapshot`；ui-layout 把每份快照应用到 document。本包还提供 `--dsw-*` token 样式表，并注入同步引导，使所选调色板与字号在外壳加载前生效。第三方主题可通过 `ctx.theme` 注册别名 token 覆盖。
+
+“外观”行还可以导入一个 [Codex Dream Skin](https://github.com/Fei-Away/Codex-Dream-Skin) ZIP，或恢复项目皮肤。浏览器接受位于 ZIP 根目录或一个顶层目录内的 schema-version-1 简化包与正式 manifest 包；它会限制压缩包的解压规模，校验文本、JSON、栅格图片签名以及 manifest 的大小和 hash，并且只编译已注册的 Safe CSS selector、state、property、variable 和 value。通过校验的 ZIP 保存在 renderer 本地 IndexedDB 中，并会在启动时重新解析。Dream Skin 不会改写 Host 支撑的浅色／深色／跟随系统偏好。`ui-layout` 仍是唯一 DOM 写入方：其展示转换器应用主题包的 token、图像、根属性与一张已校验样式表，并在恢复或 dispose（资源释放）时撤回所有自有写入。[Dream Skin 决策](../../../.agents/notes/implemented/feature/2026-08-21-native-dream-skin-theme-packages.zh.md)记录安全与持久化取舍。
 
 ## 目录
 
@@ -25,11 +27,11 @@ kind: "package-reference"
 <a id="use-this-package"></a>
 ## 使用本包
 
-用户从设置（「通用」分区）的两行中切换配色方案与正文字号；在回环浏览器上，两个选择都会跨重启持久化。功能插件通过 `ctx.theme` 消费当前快照，并在 CSS 中读取 `--dsw-*` token；它们不自行管理主题状态。
+用户在设置（「通用」分区）中切换配色方案、导入或恢复 Dream Skin 包，并设置正文字号。在回环浏览器上，配色与字号选择会跨重启持久化；Dream Skin 选择保存在浏览器 profile 中。功能插件通过 `ctx.theme` 消费当前快照，并在 CSS 中读取 `--dsw-*` token；它们不自行管理主题状态。
 
 ### 外观与字号
 
-插件在「通用」分区注册外观偏好方块与字号步进器。步进器接受 12 至 17 px 的整数，默认值为 14 px。它以相同增量调整会话标题与基础文本，包括用户气泡与 composer 草稿；流内行的标题、摘要与表格跟随比正文低一档的字号，小号文本和代码保持固定字号。每次通过的变更都经 Host settings API 写入。连续快速变更按操作顺序携带命名空间 revision 串行写入，最新写入被拒时重新加载持久值。非 loopback 页面把两个选择都保留在进程内。
+插件在「通用」分区注册带 Dream Skin 导入控件的外观偏好方块，以及独立的字号步进器。通过验证的 Dream Skin 包会在所选基础调色板上叠加 renderer 本地图像、颜色与 Safe CSS，但不会改变浅色／深色／跟随系统偏好。步进器接受 12 至 17 px 的整数，默认值为 14 px。它以相同增量调整会话标题与基础文本，包括用户气泡与 composer 草稿；流内行的标题、摘要与表格跟随比正文低一档的字号，小号文本和代码保持固定字号。每次通过的配色或字号变更都经 Host settings API 写入。连续快速变更按操作顺序携带命名空间 revision 串行写入，最新写入被拒时重新加载持久值。非 loopback 页面把这些 Host-backed 选择保留在进程内。
 
 ### 注册主题
 
@@ -51,7 +53,7 @@ kind: "package-reference"
 
 ### 样式表
 
-`src/styles/` 下有五张样式表，由 ui-theme 的动态客户端 entry 依次导入：`base.css`、`design-platform.css`、`scrollbar.css`、`gradient-shadow-text.css` 与 `shiki.css`。客户端 bundle 将其编译并注入为插件持有的全局样式，因此卸载与 HMR 会随 ui-theme 一同移除。`scrollbar.css` 是 `--dsw-alias-scrollbar-*` token 的唯一消费方，必须排在声明这些 token 的 `design-platform.css` 之后。
+`src/styles/` 下有六张样式表，由 ui-theme 的动态客户端 entry 依次导入：`base.css`、`design-platform.css`、`scrollbar.css`、`gradient-shadow-text.css`、`shiki.css` 与 `dream-skin.css`。客户端 bundle 将其编译并注入为插件持有的全局样式，因此卸载与 HMR 会随 ui-theme 一同移除。`scrollbar.css` 是 `--dsw-alias-scrollbar-*` token 的唯一消费方，必须排在声明这些 token 的 `design-platform.css` 之后。`dream-skin.css` 会保持静止，直到展示转换器把已验证主题包标记为启用。
 
 `gradient-shadow-text.css` 从 `--dsh-content-font-size` 派生 `--dsh-content-font-delta`，并以该增量移动 Markdown 标题与基础文本阶梯。它同时派生低一档变量 `--dsh-content-font-size-secondary`（设置 ≤14 时为设置值 −1，>14 时为设置值 −2；默认设置下为 13px）及配套的 `--dsh-content-font-delta-secondary`，供表格变体与比正文低一档的流内行使用。紧凑的小号文本与代码变体保持固定字号。阶梯之外，用户气泡与 composer 草稿直接读取正文档变量对，流内行的标题及摘要读取低一档变量对。
 
@@ -61,7 +63,7 @@ kind: "package-reference"
 
 ### 偏好持久化
 
-在 loopback 浏览器上，服务先以 schema 默认值立即提供自身，随后加载 `ui-theme` 命名空间，并把每次通过的主题或字号变更经 Host settings API 写入。收到推送的设置变更时或重连后都会重新拉取该命名空间。非 loopback 页面不会创建该 Host-backed scope。该持久化边界由 [Host 支撑的偏好笔记](../../../.agents/notes/implemented/bug-fix/2026-08-06-host-backed-web-preferences.zh.md) 拥有。
+在 loopback 浏览器上，服务先以 schema 默认值立即提供自身，随后加载 `ui-theme` 命名空间，并把每次通过的主题或字号变更经 Host settings API 写入。收到推送的设置变更时或重连后都会重新拉取该命名空间。非 loopback 页面不会创建该 Host-backed scope。Dream Skin ZIP 单独保存在 renderer 本地 IndexedDB 中，启动时会在发布前重新解析。Host 持久化边界由 [Host 支撑的偏好笔记](../../../.agents/notes/implemented/bug-fix/2026-08-06-host-backed-web-preferences.zh.md) 拥有；renderer 本地边界由 [Dream Skin 决策](../../../.agents/notes/implemented/feature/2026-08-21-native-dream-skin-theme-packages.zh.md) 拥有。
 
 </details>
 
@@ -77,6 +79,7 @@ kind: "package-reference"
 - [ui-conversation](../ui-conversation/README.zh.md)——为 composer 席位消费 `--dsh-scrollbar-width` 的消费方。
 - [Web 样式](../../../docs/web-styling.zh.md)——Web 客户端组件的权威样式规则。
 - [Host 支撑的偏好](../../../.agents/notes/implemented/bug-fix/2026-08-06-host-backed-web-preferences.zh.md)——持久化边界决策。
+- [Dream Skin 主题包](../../../.agents/notes/implemented/feature/2026-08-21-native-dream-skin-theme-packages.zh.md)——主题包验证、renderer 存储与 DOM 所有权决策。
 
 -----
 
@@ -93,11 +96,12 @@ kind: "package-reference"
 
 <a id="known-limitations-and-deferred-work"></a>
 
-
 这些限制定义主题扩展表面与颜色权威；它们是当前包约束。
 
 - **第三方主题是扩展点，不是产品**：注册主题意味着覆盖同名别名变量；目前不会验证一组覆盖是否完整。
 - **token 样式表是颜色值的唯一权威来源**：设计系统中缺失的值会有意不补入；一律采用最接近的语义 token，设计负责人批准的新增值须在同一变更中以一个静态尺度层级与一个语义别名的形式进入。
+- **Dream Skin 验证 payload 完整性，而不验证 publisher 身份**：正式 manifest 的大小与 SHA-256 会强制校验，但仍不支持 `manifest.sig` 与上游主题库信任界面。
+- **Safe CSS 被有意收窄**：使用未来上游 schema 新增 selector、state、property、variable 或 function 的主题包会被拒绝，直到本适配器采纳并测试这些内容。
 
 <a id="dev-note"></a>
 ### 开发备注
