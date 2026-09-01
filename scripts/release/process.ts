@@ -7,6 +7,9 @@ import { spawn, spawnSync } from 'node:child_process'
 import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
+/** Maximum stdout or stderr retained for one captured release subprocess. */
+const MAX_CAPTURED_OUTPUT_BYTES = 16 * 1024 * 1024
+
 /** Where and with what environment a release step runs a command. */
 export interface RunOptions {
   readonly cwd?: string
@@ -29,7 +32,12 @@ export interface CommandResult {
  * @returns The exit status and captured streams.
  */
 export function attempt(command: string, args: readonly string[], options: RunOptions = {}): CommandResult {
-  const result = spawnSync(command, [...args], { cwd: options.cwd, env: options.env, encoding: 'utf8' })
+  const result = spawnSync(command, [...args], {
+    cwd: options.cwd,
+    env: options.env,
+    encoding: 'utf8',
+    maxBuffer: MAX_CAPTURED_OUTPUT_BYTES,
+  })
   if (result.error !== undefined) throw result.error
   return { status: result.status, stdout: result.stdout, stderr: result.stderr }
 }
@@ -48,6 +56,7 @@ export function attemptEchoed(command: string, args: readonly string[], options:
     env: options.env,
     encoding: 'utf8',
     stdio: ['inherit', 'pipe', 'pipe'],
+    maxBuffer: MAX_CAPTURED_OUTPUT_BYTES,
   })
   if (result.error !== undefined) throw result.error
   if (result.stdout !== '') process.stdout.write(result.stdout)
