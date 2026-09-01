@@ -14,6 +14,12 @@ DeepSeek Harness is in _developer preview_ and iterating rapidly. **THERE WILL B
 
 Review the [safety notice](SAFETY.md) before running the project.
 
+## Dream Skin themes
+
+This repository extends the official DeepSeek Harness Web UI with native compatibility for [Codex Dream Skin](https://github.com/Fei-Away/Codex-Dream-Skin) packages. Open **Settings → General → Appearance**, choose **Import Dream Skin**, and select a ZIP package. The importer accepts both schema-version-1 simplified packages and official manifest packages; **Restore project skin** removes the imported package. The selection is stored only in the current browser profile and does not change the built-in light, dark, or system preference.
+
+Imported archives are size-bounded and revalidated at startup. The adapter verifies package structure, text and image payloads, official manifest sizes and hashes, and a deliberately narrow Safe CSS vocabulary; it does not verify publisher signatures. See the [theme package reference](packages/client/ui-theme/README.md) for the exact behavior and current limitations.
+
 ## Run
 
 ### Run from `npm`
@@ -31,14 +37,18 @@ The command starts the Web UI at `http://127.0.0.1:3080` by default and opens it
 To run from a repository checkout:
 
 ```sh
-git clone https://github.com/deepseek-ai/deepseek-harness.git
-cd deepseek-harness
+git clone https://github.com/Opentestclaw/deepseek-desktop.git
+cd deepseek-desktop
 pnpm install
 pnpm run build
 pnpm dsh web
 ```
 
 `pnpm run build` prepares the repository artifacts. `pnpm dsh web` uses those built artifacts without rebuilding.
+
+### Release package
+
+[GitHub Releases](https://github.com/Opentestclaw/deepseek-desktop/releases) provide the complete, project-verified npm tarball set and its SHA-256 checksums for local or offline package workflows. This official-sync release line runs the Harness Web UI; it does not contain the Electron DMG or Windows installer from the repository's earlier desktop prototype.
 
 ## Community and support
 
