@@ -1,0 +1,36 @@
+{
+  "name": "@deepseek-ai/dsh-electron",
+  "description": "Electron desktop shell for the official DeepSeek Harness Web application",
+  "version": "0.1.2-alpha.3",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/deepseek-ai/deepseek-harness.git",
+    "directory": "apps/electron"
+  },
+  "type": "module",
+  "main": "lib/main.js",
+  "files": [
+    "lib/*.js",
+    "!lib/*.map"
+  ],
+  "license": "MIT",
+  "scripts": {
+    "build": "vite build --config vite.main.config.ts",
+    "dev": "tsx scripts/dev.ts",
+    "package:mac": "tsx scripts/package.ts",
+    "test:e2e": "pnpm -w run build:official && pnpm run build && pnpm -w exec vitest run --config vitest.electron.config.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.0",
+    "electron": "43.4.0",
+    "electron-builder": "26.15.3",
+    "playwright": "^1.49.0",
+    "tsx": "^4.22.4",
+    "typescript": "^6.0.3",
+    "vite": "^6.0.0",
+    "vite-tsconfig-paths": "^6.1.1"
+  }
+}

@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
+# side as of the last confirmed-consistent state. Both languages carry equal authority;
+# after editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-09-02-electron-loopback-web-carrier.md
+2026-09-02-electron-loopback-web-carrier.md: 5d6a5d98cb659370957f50f44260fbce73a4b081
+2026-09-02-electron-loopback-web-carrier.zh.md: d51ef19bd256a5e0696b6c673cfd7140dd3741d6

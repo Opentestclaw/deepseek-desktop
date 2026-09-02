@@ -17,6 +17,8 @@ packages:
 linkWorkspacePackages: true
 
 overrides:
+  # app-builder-lib 26.15 reads the cache-mode enum introduced in @electron/get 3.1.
+  'app-builder-lib>@electron/get': '3.1.0'
   '@deepseek-ai/cosmokit': 'link:vendor/cosmokit'
   '@deepseek-ai/schemastery': 'link:vendor/schemastery'
 
@@ -30,6 +32,10 @@ peerDependencyRules:
 # default and only allow scripts we need. esbuild (native binary) and lefthook
 # (git hooks) genuinely need theirs.
 allowBuilds:
+  # Downloads the pinned Electron runtime used by the desktop shell.
+  electron: true
+  # electron-builder carries the unused Squirrel.Windows target transitively.
+  electron-winstaller: false
   esbuild: true
   lefthook: true
   # Cross-platform boundary for the persistent PTY backend, including ConPTY on Windows.
