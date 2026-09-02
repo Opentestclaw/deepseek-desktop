@@ -52,7 +52,16 @@ describe('Electron desktop shell', () => {
       },
     })
     page = await application.firstWindow({ timeout: 90_000 })
-    await page.locator('#root > *').first().waitFor({ timeout: 90_000 })
+    const ready = page.getByText(/^(?:New session|新会话)$/i, { exact: true }).first()
+    const pluginFailure = page.getByText('Failed to load plugins', { exact: true }).first()
+    try {
+      await ready.or(pluginFailure).first().waitFor({ timeout: 90_000 })
+    } catch (error) {
+      throw new Error(`electron test: client did not become ready:\n${await page.locator('body').innerText()}`, { cause: error })
+    }
+    if (await pluginFailure.isVisible()) {
+      throw new Error(`electron test: client plugin startup failed:\n${await page.locator('body').innerText()}`)
+    }
   })
 
   afterAll(async () => {

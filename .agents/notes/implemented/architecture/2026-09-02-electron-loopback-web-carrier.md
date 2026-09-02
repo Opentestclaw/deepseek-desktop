@@ -27,6 +27,6 @@ Main treats the emitted backend origin as the only internal navigation authority
 ## Consequences
 
 - Web client additions and removals reach the desktop application through the Host-generated manifest without Electron code changes.
-- The desktop process boundary stays visible and testable: the e2e test boots the real Web profile, loads its generated page, and checks that Node remains unavailable in the Renderer.
+- The desktop process boundary stays visible and testable: the e2e test boots the real Web profile, requires the official shell's New session control, and checks that Node remains unavailable in the Renderer. A mounted startup-error view does not satisfy readiness.
 - Desktop-only Browser, Terminal, deep-link, update, and operating-system integration capabilities remain separate future plugins or Main-owned surfaces; the carrier does not invent placeholder APIs for them.
 - The first macOS artifact is arm64-only, unsigned, and not notarized.

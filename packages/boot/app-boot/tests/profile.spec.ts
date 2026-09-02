@@ -30,7 +30,7 @@ const tmp = (): string => mkdtempSync(join(tmpdir(), 'dsh-profile-'))
 
 /** Stage a fake installed app: package.json with deps and a node_modules holding bundles. */
 function stageInstallation(
-  bundles: Record<string, { patch?: string; deps?: Record<string, string> }>,
+  bundles: Record<string, { patch?: string; deps?: Record<string, string>; client?: unknown }>,
   appName = 'dsh-app',
 ): string {
   const root = tmp()
@@ -41,13 +41,17 @@ function stageInstallation(
     appDeps[name] = '0.0.0'
     const dir = join(appDir, 'node_modules', name)
     mkdirSync(dir, { recursive: true })
+    const dsh = {
+      ...spec.patch === undefined ? {} : { bundle: { patch: './cordis.patch.yml' } },
+      ...spec.client === undefined ? {} : { client: spec.client },
+    }
     writeFileSync(join(dir, 'package.json'), JSON.stringify({
       name,
       version: '0.0.0',
       type: 'module',
       main: './index.js',
       dependencies: spec.deps ?? {},
-      ...spec.patch === undefined ? {} : { dsh: { bundle: { patch: './cordis.patch.yml' } } },
+      ...Object.keys(dsh).length === 0 ? {} : { dsh },
     }))
     writeFileSync(join(dir, 'index.js'), `export const packageName = ${JSON.stringify(name)}\n`)
     if (spec.patch !== undefined) writeFileSync(join(dir, 'cordis.patch.yml'), spec.patch)
@@ -657,7 +661,8 @@ describe('healProfilesModuleFallback', () => {
   })
 
   it('writes real ESM proxies for a packaged executable', async () => {
-    const anchor = stageInstallation({ 'bundle-a': { patch: '[]\n' } })
+    const client = { inject: ['theme'], immediately: true }
+    const anchor = stageInstallation({ 'bundle-a': { patch: '[]\n', client } })
     const bundleDir = join(anchor, '..', 'node_modules', 'bundle-a')
     const bundleManifest = JSON.parse(readFileSync(join(bundleDir, 'package.json'), 'utf8')) as Record<string, unknown>
     bundleManifest.exports = {
@@ -678,16 +683,31 @@ describe('healProfilesModuleFallback', () => {
       const proxyManifest = JSON.parse(readFileSync(join(proxy, 'package.json'), 'utf8')) as {
         version: unknown
         exports: unknown
-        dsh: { moduleFallback: { targets: Record<string, unknown> } }
+        dsh: {
+          client?: unknown
+          moduleFallback: { targets: Record<string, unknown> }
+        }
       }
       expect(proxyManifest).toMatchObject({
         version: '0.0.0',
         exports: { '.': './entry-0.js', './feature': './entry-1.js' },
       })
+      expect(proxyManifest.dsh.client).toEqual(client)
       expect(proxyManifest.dsh.moduleFallback.targets['.']).toEqual(expect.stringContaining('/bundle-a/index.js'))
       await expect(import(join(proxy, 'entry-0.js'))).resolves.toMatchObject({ packageName: 'bundle-a' })
       await expect(import(join(proxy, 'entry-1.js'))).resolves.toMatchObject({ feature: 'proxied' })
       await healProfilesModuleFallback({ installAnchor: anchor, home })
+      const changedClient = { inject: ['locale'] }
+      const changedManifest = JSON.parse(readFileSync(join(bundleDir, 'package.json'), 'utf8')) as {
+        dsh: { client?: unknown }
+      }
+      changedManifest.dsh.client = changedClient
+      writeFileSync(join(bundleDir, 'package.json'), JSON.stringify(changedManifest))
+      await healProfilesModuleFallback({ installAnchor: anchor, home })
+      const healedManifest = JSON.parse(readFileSync(join(proxy, 'package.json'), 'utf8')) as {
+        dsh: { client?: unknown }
+      }
+      expect(healedManifest.dsh.client).toEqual(changedClient)
     } finally {
       delete (process as NodeJS.Process & { pkg?: unknown }).pkg
     }

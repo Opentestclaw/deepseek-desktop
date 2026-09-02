@@ -27,6 +27,6 @@ Main 把后端发出的 origin 视为唯一的内部导航授权。BrowserWindow
 ## 结果
 
 - Web 客户端的增删通过 Host 生成的 manifest 到达桌面应用，无需修改 Electron 代码。
-- 桌面进程边界保持可见且可测试：e2e 测试启动真实 Web profile、加载其生成的页面，并检查 Renderer 中的 Node 仍不可用。
+- 桌面进程边界保持可见且可测试：e2e 测试启动真实 Web profile，要求官方 shell 的“New session”控件出现，并检查 Renderer 中的 Node 仍不可用。已经挂载的启动错误视图不算就绪。
 - 桌面专属的 Browser、Terminal、深度链接、更新和操作系统集成能力仍属于未来的独立插件或 Main 自有界面；承载层不为它们创造占位 API。
 - 首个 macOS 产物仅支持 arm64，未签名且未经公证。

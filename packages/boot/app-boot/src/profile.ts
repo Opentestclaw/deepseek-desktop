@@ -335,12 +335,18 @@ interface ModuleProxyManifest {
   private: true
   type: 'module'
   exports: Record<string, string>
-  dsh: { moduleFallback: { targets: Record<string, string> } }
+  dsh: {
+    client?: unknown
+    moduleFallback: { targets: Record<string, string> }
+  }
 }
 
 interface ModuleProxyRecord {
   version?: unknown
-  dsh?: { moduleFallback?: { targets?: unknown } }
+  dsh?: {
+    client?: unknown
+    moduleFallback?: { targets?: unknown }
+  }
 }
 
 /** Return whether the process reads application modules from pkg's virtual filesystem. */
@@ -379,9 +385,10 @@ function packageEntryFromPackage(
 function packageProxySource(
   packageName: string,
   packageDir: string,
-): { version: string; targets: Record<string, string> } {
+): { version: string; targets: Record<string, string>; client?: unknown } {
   const manifest = JSON.parse(readFileSync(join(packageDir, 'package.json'), 'utf8')) as {
     bin?: unknown
+    dsh?: unknown
     exports?: unknown
     main?: unknown
     types?: unknown
@@ -391,17 +398,20 @@ function packageProxySource(
   if (typeof manifest.version !== 'string' || manifest.version.length === 0) {
     throw new Error(`dsh: installed package ${packageName} must declare a non-empty version`)
   }
+  const client = manifest.dsh !== null && typeof manifest.dsh === 'object' && !Array.isArray(manifest.dsh)
+    ? (manifest.dsh as Record<string, unknown>).client
+    : undefined
   const declared = manifest.exports
   if (declared === undefined) {
     const main = typeof manifest.main === 'string' && manifest.main.length > 0 ? manifest.main : undefined
     const entry = join(packageDir, main ?? 'index')
     try {
       const resolved = createRequire(join(packageDir, 'package.json')).resolve(entry)
-      return { version: manifest.version, targets: { '.': pathToFileURL(resolved).href } }
+      return { version: manifest.version, targets: { '.': pathToFileURL(resolved).href }, client }
     } catch (error) {
       if (main === undefined
         && (manifest.bin !== undefined || manifest.types !== undefined || manifest.typings !== undefined)) {
-        return { version: manifest.version, targets: {} }
+        return { version: manifest.version, targets: {}, client }
       }
       throw new Error(`dsh: installed package ${packageName} main entry is missing at ${entry}`, { cause: error })
     }
@@ -422,7 +432,7 @@ function packageProxySource(
     )
     if (target !== undefined) targets[subpath] = target
   }
-  return { version: manifest.version, targets }
+  return { version: manifest.version, targets, client }
 }
 
 /**
@@ -436,6 +446,7 @@ function ensureModuleProxy(
   packageName: string,
   version: string,
   targets: Record<string, string>,
+  client: unknown,
 ): void {
   const proxyExports = Object.fromEntries(
     Object.keys(targets).map((subpath, index) => [subpath, `./entry-${index}.js`]),
@@ -446,7 +457,10 @@ function ensureModuleProxy(
     private: true,
     type: 'module',
     exports: proxyExports,
-    dsh: { moduleFallback: { targets } },
+    dsh: {
+      ...client === undefined ? {} : { client },
+      moduleFallback: { targets },
+    },
   }
   let stat
   try {
@@ -464,6 +478,7 @@ function ensureModuleProxy(
       throw new Error(`dsh: ${link} exists and is not a dsh-managed module proxy; remove it so dsh can manage the installation fallback`)
     }
     if (existing.version === version
+      && JSON.stringify(existing.dsh.client) === JSON.stringify(client)
       && JSON.stringify(existing.dsh.moduleFallback.targets) === JSON.stringify(targets)
       && Object.keys(targets).every((_, index) => existsSync(join(link, `entry-${index}.js`)))) return
     rmSync(link, { recursive: true })
@@ -481,7 +496,13 @@ function ensureModuleProxy(
 
 type ModuleFallbackEntry =
   | { kind: 'symlink'; packageName: string; packageDir: string }
-  | { kind: 'proxy'; packageName: string; version: string; targets: Record<string, string> }
+  | {
+    kind: 'proxy'
+    packageName: string
+    version: string
+    targets: Record<string, string>
+    client?: unknown
+  }
 
 /** Read one package manifest used while traversing a module-fallback dependency graph. */
 function readModuleFallbackManifest(anchor: string): ProfileManifest {
@@ -526,7 +547,13 @@ function resolveModuleFallbackEntries(
       const source = packageProxySource(packageName, packageDir)
       return Object.keys(source.targets).length === 0
         ? []
-        : [{ kind: 'proxy' as const, packageName, version: source.version, targets: source.targets }]
+        : [{
+          kind: 'proxy' as const,
+          packageName,
+          version: source.version,
+          targets: source.targets,
+          client: source.client,
+        }]
     })
   return { entries, packageNames: new Set(links.keys()) }
 }
@@ -542,6 +569,7 @@ function moduleFallbackEntryCurrent(modulesDir: string, entry: ModuleFallbackEnt
     if (!stat.isDirectory()) return false
     const existing = readModuleProxyRecord(link)
     return existing?.version === entry.version
+      && JSON.stringify(existing.dsh?.client) === JSON.stringify(entry.client)
       && JSON.stringify(existing.dsh?.moduleFallback?.targets) === JSON.stringify(entry.targets)
       && Object.keys(entry.targets).every((_, index) => existsSync(join(link, `entry-${index}.js`)))
   } catch {
@@ -597,7 +625,7 @@ function healProfilesModuleFallbackLocked(entries: readonly ModuleFallbackEntry[
     const link = join(modulesDir, entry.packageName)
     mkdirSync(dirname(link), { recursive: true })
     if (entry.kind === 'proxy') {
-      ensureModuleProxy(link, entry.packageName, entry.version, entry.targets)
+      ensureModuleProxy(link, entry.packageName, entry.version, entry.targets, entry.client)
     } else {
       ensureSymlink(link, entry.packageDir)
     }

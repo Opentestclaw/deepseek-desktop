@@ -2,5 +2,5 @@
 # side as of the last confirmed-consistent state. Both languages carry equal authority;
 # after editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-09-02-electron-loopback-web-carrier.md
-2026-09-02-electron-loopback-web-carrier.md: 5d6a5d98cb659370957f50f44260fbce73a4b081
-2026-09-02-electron-loopback-web-carrier.zh.md: d51ef19bd256a5e0696b6c673cfd7140dd3741d6
+2026-09-02-electron-loopback-web-carrier.md: 1322a00884e3a0cb3658f2b3c7d016c6d2fdf3ba
+2026-09-02-electron-loopback-web-carrier.zh.md: ceaa217307339a78cd378cd93e834d4d1522656d

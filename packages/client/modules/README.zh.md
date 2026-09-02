@@ -69,7 +69,7 @@ node 半侧会在发布前快照每个客户端 bundle 及其现有 source map�
 
 ### 启动清单注入
 
-宿主 tap 索引渲染，并向 `<head>` 注入：`window.__ModuleLoader__` queue facade、每个 application combo 的提示性 preload、阻塞 parser 的 bootstrap combo 脚本，然后才是外壳读取前的启动图。facade 的 `create()` 物化 modules bundle、把构造委托给其 `createClientModuleSystem` 导出，并让同一 facade 进入 live registration 模式。
+宿主 tap 索引渲染，并向 `<head>` 注入：`window.__ModuleLoader__` queue facade、每个 application combo 的提示性 preload、阻塞 parser 的 bootstrap combo 脚本，然后才是外壳读取前的启动图。facade 的 `create()` 物化 modules bundle、把构造委托给其 `createClientModuleSystem` 导出，并让同一 facade 进入 live registration 模式。在打包可执行文件中，最近的 package manifest 是 app-boot ESM 代理；Host 会沿其记录的 `dsh.moduleFallback.targets["./client"]` 文件 URL 提供虚拟安装中的原始 Client bundle，而不会把代理的 ESM 重新导出包装层当作 classic script 提供。
 
 ### 源码地图
 

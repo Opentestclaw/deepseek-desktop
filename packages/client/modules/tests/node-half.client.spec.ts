@@ -307,6 +307,53 @@ describe('client bundle activation', () => {
     },
   )
 
+  it('reads a packaged proxy client bundle from its virtual installation target', () => {
+    const packageName = '@fixture/packaged-proxy'
+    const proxyClientPath = writePackage(packageName)
+    const packageRoot = dirname(dirname(proxyClientPath))
+    const installedClientPath = join(root!, 'snapshot', 'packaged-proxy', 'lib', 'client.js')
+    mkdirSync(dirname(installedClientPath), { recursive: true })
+    writeFileSync(installedClientPath, 'module.exports = { packaged: true }\n')
+    writeFileSync(join(packageRoot, 'entry-0.js'), 'export * from "file:///snapshot/client.js"\n')
+    writeFileSync(join(packageRoot, 'package.json'), JSON.stringify({
+      name: packageName,
+      exports: {
+        './client': './entry-0.js',
+        './package.json': './package.json',
+      },
+      dsh: {
+        client: { platform: 'web' },
+        moduleFallback: { targets: { './client': pathToFileURL(installedClientPath).href } },
+      },
+    }))
+
+    const service = construct([packageName])
+
+    expect(service.clientPath(packageName)).toBe(installedClientPath)
+    expect(service.graph().entries.map(entry => entry.id)).toEqual([packageName])
+  })
+
+  it('rejects a packaged proxy client target outside the file protocol', () => {
+    const packageName = '@fixture/packaged-proxy-http'
+    const proxyClientPath = writePackage(packageName)
+    const packageRoot = dirname(dirname(proxyClientPath))
+    writeFileSync(join(packageRoot, 'entry-0.js'), '')
+    writeFileSync(join(packageRoot, 'package.json'), JSON.stringify({
+      name: packageName,
+      exports: {
+        './client': './entry-0.js',
+        './package.json': './package.json',
+      },
+      dsh: {
+        client: { platform: 'web' },
+        moduleFallback: { targets: { './client': 'https://example.test/client.js' } },
+      },
+    }))
+
+    expect(() => construct([packageName]))
+      .toThrow(`${packageName} dsh.moduleFallback.targets["./client"] must be a file URL`)
+  })
+
   it.each(['v1', 'v2', 'worker'] as const)(
     'derives a file entry package id through the %s Loader resolver',
     (version) => {
